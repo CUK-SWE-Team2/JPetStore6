@@ -1,26 +1,16 @@
-/*
- *    Copyright 2010-2026 the original author or authors.
- *
- *    Licensed under the Apache License, Version 2.0 (the "License");
- *    you may not use this file except in compliance with the License.
- *    You may obtain a copy of the License at
- *
- *       https://www.apache.org/licenses/LICENSE-2.0
- *
- *    Unless required by applicable law or agreed to in writing, software
- *    distributed under the License is distributed on an "AS IS" BASIS,
- *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- *    See the License for the specific language governing permissions and
- *    limitations under the License.
- */
 package org.mybatis.jpetstore.web.controllers;
 
 import java.util.List;
+import java.util.UUID;
+
+import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.Item;
 import org.mybatis.jpetstore.domain.Product;
+import org.mybatis.jpetstore.domain.ReviewCriteria;
 import org.mybatis.jpetstore.service.CatalogService;
+import org.mybatis.jpetstore.service.ReviewService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,42 +18,22 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * The Class CatalogController.
- */
 @Controller
 @RequestMapping("/catalog")
 public class CatalogController {
-
-  /** The error view. */
   private static final String ERROR_VIEW = "common/Error";
 
-  /** The catalog service. */
-  @Autowired
-  private CatalogService catalogService;
+  @Autowired private CatalogService catalogService;
+  @Autowired private ReviewService reviewService;
 
-  /**
-   * View main.
-   *
-   * @return the string
-   */
   @GetMapping({ "", "/" })
   public String viewMain() {
     return "catalog/Main";
   }
 
-  /**
-   * View category.
-   *
-   * @param categoryId
-   *          the category id
-   * @param model
-   *          the model
-   *
-   * @return the string
-   */
   @GetMapping("/viewCategory")
-  public String viewCategory(@RequestParam(value = "categoryId", required = false) String categoryId, Model model) {
+  public String viewCategory(@RequestParam(value = "categoryId", required = false) String categoryId,
+                             Model model) {
     if (categoryId != null) {
       List<Product> productList = catalogService.getProductListByCategory(categoryId);
       Category category = catalogService.getCategory(categoryId);
@@ -73,37 +43,65 @@ public class CatalogController {
     return "catalog/Category";
   }
 
-  /**
-   * View product.
-   *
-   * @param productId
-   *          the product id
-   * @param model
-   *          the model
-   *
-   * @return the string
-   */
+  /** HTTP endpoint; the existing two-argument overload below preserves old unit tests. */
   @GetMapping("/viewProduct")
-  public String viewProduct(@RequestParam(value = "productId", required = false) String productId, Model model) {
-    if (productId != null) {
-      List<Item> itemList = catalogService.getItemListByProduct(productId);
-      Product product = catalogService.getProduct(productId);
-      model.addAttribute("itemList", itemList);
-      model.addAttribute("product", product);
+  public String viewProductWithSession(
+          @RequestParam(value = "productId", required = false) String productId,
+          HttpSession session, Model model) {
+    return prepareProduct(productId, session, model);
+  }
+
+  /** Backward-compatible overload for the project's existing CatalogControllerTest. */
+  public String viewProduct(String productId, Model model) {
+    return prepareProduct(productId, null, model);
+  }
+
+  private String prepareProduct(String productId, HttpSession session, Model model) {
+    if (productId == null) return "catalog/Product";
+
+    Product product = catalogService.getProduct(productId);
+    if (product == null) {
+      model.addAttribute("message", "존재하지 않는 상품입니다.");
+      return ERROR_VIEW;
+    }
+
+    List<Item> itemList = catalogService.getItemListByProduct(productId);
+    model.addAttribute("itemList", itemList);
+    model.addAttribute("product", product);
+    model.addAttribute("commonReviewMetrics", ReviewCriteria.getCommonMetrics());
+    model.addAttribute("categoryReviewMetrics", ReviewCriteria.getCategoryMetrics(product.getCategoryId()));
+
+    // reviewService is injected by Spring in production; the legacy Mockito test
+    // creates CatalogController with only CatalogService mocked.
+    if (reviewService != null) {
+      model.addAttribute("reviews", reviewService.getReviewsByProductId(productId));
+      model.addAttribute("reviewCount", reviewService.countReviews(productId));
+      model.addAttribute("averageRating", reviewService.averageRating(productId));
+    }
+
+    Object value = session == null ? null : session.getAttribute("accountBean");
+    boolean signedIn = value instanceof AccountController.AccountSession
+            && ((AccountController.AccountSession) value).isAuthenticated();
+    model.addAttribute("signedIn", signedIn);
+    model.addAttribute("canReview", false);
+
+    if (signedIn && reviewService != null) {
+      String username = ((AccountController.AccountSession) value).getAccount().getUsername();
+      model.addAttribute("canReview", reviewService.hasPurchased(productId, username));
+      model.addAttribute("myReview", reviewService.getReviewByProductAndUser(productId, username));
+    }
+
+    if (session != null) {
+      String csrf = (String) session.getAttribute("reviewCsrfToken");
+      if (csrf == null) {
+        csrf = UUID.randomUUID().toString();
+        session.setAttribute("reviewCsrfToken", csrf);
+      }
+      model.addAttribute("reviewCsrfToken", csrf);
     }
     return "catalog/Product";
   }
 
-  /**
-   * View item.
-   *
-   * @param itemId
-   *          the item id
-   * @param model
-   *          the model
-   *
-   * @return the string
-   */
   @GetMapping("/viewItem")
   public String viewItem(@RequestParam("itemId") String itemId, Model model) {
     Item item = catalogService.getItem(itemId);
@@ -113,18 +111,9 @@ public class CatalogController {
     return "catalog/Item";
   }
 
-  /**
-   * Search products.
-   *
-   * @param keyword
-   *          the keyword
-   * @param model
-   *          the model
-   *
-   * @return the string
-   */
   @GetMapping("/searchProducts")
-  public String searchProducts(@RequestParam(value = "keyword", required = false) String keyword, Model model) {
+  public String searchProducts(@RequestParam(value = "keyword", required = false) String keyword,
+                               Model model) {
     if (keyword == null || keyword.isEmpty()) {
       model.addAttribute("message", "Please enter a keyword to search for, then press the search button.");
       return ERROR_VIEW;
@@ -133,5 +122,4 @@ public class CatalogController {
     model.addAttribute("productList", productList);
     return "catalog/SearchProducts";
   }
-
 }
