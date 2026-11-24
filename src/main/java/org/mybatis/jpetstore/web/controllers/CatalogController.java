@@ -1,3 +1,18 @@
+/*
+ *    Copyright 2010-2026 the original author or authors.
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
 package org.mybatis.jpetstore.web.controllers;
 
 import java.util.List;
@@ -23,8 +38,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class CatalogController {
   private static final String ERROR_VIEW = "common/Error";
 
-  @Autowired private CatalogService catalogService;
-  @Autowired private ReviewService reviewService;
+  @Autowired
+  private CatalogService catalogService;
+  @Autowired
+  private ReviewService reviewService;
 
   @GetMapping({ "", "/" })
   public String viewMain() {
@@ -32,8 +49,7 @@ public class CatalogController {
   }
 
   @GetMapping("/viewCategory")
-  public String viewCategory(@RequestParam(value = "categoryId", required = false) String categoryId,
-                             Model model) {
+  public String viewCategory(@RequestParam(value = "categoryId", required = false) String categoryId, Model model) {
     if (categoryId != null) {
       List<Product> productList = catalogService.getProductListByCategory(categoryId);
       Category category = catalogService.getCategory(categoryId);
@@ -45,9 +61,8 @@ public class CatalogController {
 
   /** HTTP endpoint; the existing two-argument overload below preserves old unit tests. */
   @GetMapping("/viewProduct")
-  public String viewProductWithSession(
-          @RequestParam(value = "productId", required = false) String productId,
-          HttpSession session, Model model) {
+  public String viewProductWithSession(@RequestParam(value = "productId", required = false) String productId,
+      HttpSession session, Model model) {
     return prepareProduct(productId, session, model);
   }
 
@@ -57,7 +72,8 @@ public class CatalogController {
   }
 
   private String prepareProduct(String productId, HttpSession session, Model model) {
-    if (productId == null) return "catalog/Product";
+    if (productId == null)
+      return "catalog/Product";
 
     Product product = catalogService.getProduct(productId);
     if (product == null) {
@@ -81,7 +97,7 @@ public class CatalogController {
 
     Object value = session == null ? null : session.getAttribute("accountBean");
     boolean signedIn = value instanceof AccountController.AccountSession
-            && ((AccountController.AccountSession) value).isAuthenticated();
+        && ((AccountController.AccountSession) value).isAuthenticated();
     model.addAttribute("signedIn", signedIn);
     model.addAttribute("canReview", false);
 
@@ -112,8 +128,7 @@ public class CatalogController {
   }
 
   @GetMapping("/searchProducts")
-  public String searchProducts(@RequestParam(value = "keyword", required = false) String keyword,
-                               Model model) {
+  public String searchProducts(@RequestParam(value = "keyword", required = false) String keyword, Model model) {
     if (keyword == null || keyword.isEmpty()) {
       model.addAttribute("message", "Please enter a keyword to search for, then press the search button.");
       return ERROR_VIEW;
