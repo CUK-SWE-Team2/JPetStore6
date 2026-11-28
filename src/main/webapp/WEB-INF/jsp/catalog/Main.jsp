@@ -15,6 +15,7 @@
        limitations under the License.
 
 --%>
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/IncludeTop.jsp"%>
 
 <div id="Welcome">
@@ -57,6 +58,11 @@
         </div>
     </div>
 
+    <c:if test="${sessionScope.accountBean.authenticated}">
+        <div id="RecommendationEntry">
+            <a class="Button" href="${pageContext.request.contextPath}/recommendation">동물 추천 받아보기</a>
+        </div>
+    </c:if>
     <div id="Separator">&nbsp;</div>
 </div>
 
