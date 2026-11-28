@@ -117,7 +117,7 @@ public final class ReviewCriteria {
 
   public static List<Metric> getCategoryMetrics(String categoryId) {
     List<Metric> metrics = CATEGORY.get(categoryId);
-    return metrics == null ? Collections.emptyList() : Collections.unmodifiableList(metrics);
+    return metrics == null ? List.of() : List.copyOf(metrics);
   }
 
   public static List<Metric> getAllMetrics(String categoryId) {
