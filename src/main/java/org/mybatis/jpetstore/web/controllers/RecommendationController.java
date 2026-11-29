@@ -38,7 +38,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class RecommendationController {
   /** Chatbot code can read this session attribute after verifying its username matches the signed-in account. */
   public static final String INTAKE_SESSION_ATTRIBUTE = "recommendationIntake";
-  private static final String TOKEN_ATTRIBUTE = "recommendationCsrfToken";
+  static final String TOKEN_ATTRIBUTE = "recommendationCsrfToken";
   private static final String FORM_VIEW = "recommendation/Intake";
   private static final List<String> CATEGORY_IDS = List.of("FISH", "DOGS", "REPTILES", "CATS", "BIRDS");
 
@@ -120,13 +120,13 @@ public class RecommendationController {
         .collect(Collectors.toList());
   }
 
-  private boolean signedIn(HttpSession session) {
+  static boolean signedIn(HttpSession session) {
     Object account = session.getAttribute("accountBean");
     return account instanceof AccountController.AccountSession
         && ((AccountController.AccountSession) account).isAuthenticated();
   }
 
-  private RecommendationIntake currentIntake(HttpSession session) {
+  static RecommendationIntake currentIntake(HttpSession session) {
     Object value = session.getAttribute(INTAKE_SESSION_ATTRIBUTE);
     AccountController.AccountSession account = (AccountController.AccountSession) session.getAttribute("accountBean");
     if (value instanceof RecommendationIntake

@@ -427,6 +427,17 @@ body>#Banner {
   margin-right: 16px;
 }
 
+#Recommendation .recommendation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#Recommendation .recommendation-actions a {
+  margin-right: 0;
+}
+
 @media (max-width: 850px) {
   #RecommendationEntry {
     clear: both;

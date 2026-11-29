@@ -46,6 +46,17 @@ public class ReviewService {
     return reviews;
   }
 
+  /** 앞의 {@code limit}건만 가져와서, 리뷰별 평가 항목 조회가 최대 {@code limit}번만 실행되게 한다. */
+  @Transactional(readOnly = true)
+  public List<Review> getReviewsByProductId(String productId, int limit) {
+    List<Review> reviews = reviewMapper.getReviewsByProductId(productId);
+    List<Review> first = reviews.subList(0, Math.min(reviews.size(), limit));
+    for (Review review : first) {
+      review.setEvaluations(reviewMapper.getEvaluationsByReviewId(review.getReviewId()));
+    }
+    return first;
+  }
+
   @Transactional(readOnly = true)
   public Review getReviewByProductAndUser(String productId, String username) {
     Review review = reviewMapper.getReviewByProductAndUser(productId, username);
