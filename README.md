@@ -60,6 +60,36 @@ Running JPetStore sample under Tomcat (using the [cargo-maven2-plugin](https://c
 - When using 'glassfish5', it must run under java 8 as it does not work with newer versions.  The code is set to 'D:/jdk/jdk-1.8.0.501'.  Your usage likely differs, so simply call with '-Dcargo.java.home=PATH-TO-JDK8'.
 - When using 'payara', the full maven buil must run under java 17, this is unlike glassfish5 due to how it connects with cargo.  In that case, use '-Denforcer.skip=true' to accomplish.
 
+## Database location
+
+JPetStore uses a file-backed HSQLDB database. By default, its files are stored under
+`<user.home>/.jpetstore/data`, with the base name `jpetstore`. To override this
+location, set `JPETSTORE_DB_DIR` to a writable absolute directory before launching
+the server. For example, on PowerShell:
+
+```powershell
+$env:JPETSTORE_DB_DIR = Join-Path $env:LOCALAPPDATA 'JPetStore\data'
+.\mvnw.cmd clean package
+.\mvnw.cmd cargo:run -P tomcat9
+```
+
+Keep this directory outside `target`, the deployed WAR and the application server's
+generated directories. Use a separate database directory per running server. For
+container replacement, mount a persistent volume and point `JPETSTORE_DB_DIR` at
+the mounted directory inside the container.
+
+On first startup the app creates the catalog and its sample rows, then records
+completion in `JPETSTORE_BOOTSTRAP`. Migration version 1 creates the pet detail
+tables and loads the five pilot profiles. Existing file databases created before
+version 1 receive the same migration at startup. The migration commits the
+pilot data and the version record together. Later starts reuse the stored data.
+If tables exist without the bootstrap table, startup stops for inspection.
+
+Stop Tomcat normally before backing up or copying the database directory.
+For manual verification, set `JPETSTORE_DB_DIR` to a separate test directory before
+starting Tomcat. Use that same directory for the restart check and restore your
+development setting afterward.
+
 ## Run on Docker
 ```
 docker build . -t jpetstore
@@ -73,6 +103,9 @@ docker compose up -d
 ## Try integration tests
 
 Perform integration tests for screen transition.
+Cargo starts the test server with a separate file database below the JVM temporary
+directory, using a per-build directory. Mapper tests continue to use in-memory
+databases, and the persistence tests use JUnit temporary directories.
 
 ```
 $ ./mvnw clean verify -P tomcat9

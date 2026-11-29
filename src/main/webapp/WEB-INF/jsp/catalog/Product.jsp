@@ -46,6 +46,9 @@
         </tr>
     </table>
 
+    <%@ include file="IncludePetDetail.jspf" %>
+
 </div>
 
+<%@ include file="IncludePetSources.jspf" %>
 <%@ include file="../common/IncludeBottom.jsp"%>

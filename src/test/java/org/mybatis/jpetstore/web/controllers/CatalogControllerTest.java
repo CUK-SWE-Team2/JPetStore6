@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,8 +28,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.Item;
+import org.mybatis.jpetstore.domain.PetDetail;
 import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.service.CatalogService;
+import org.mybatis.jpetstore.service.PetDetailService;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
@@ -41,6 +44,9 @@ class CatalogControllerTest {
   /** The catalog service. */
   @Mock
   private CatalogService catalogService;
+
+  @Mock
+  private PetDetailService petDetailService;
 
   /** The catalog controller. */
   @InjectMocks
@@ -121,6 +127,8 @@ class CatalogControllerTest {
     Product product = new Product();
     product.setProductId("FI-SW-01");
     List<Item> items = List.of();
+    PetDetail petDetail = new PetDetail();
+    when(petDetailService.getPetDetailByProductId("FI-SW-01")).thenReturn(Optional.of(petDetail));
     when(catalogService.getProduct("FI-SW-01")).thenReturn(product);
     when(catalogService.getItemListByProduct("FI-SW-01")).thenReturn(items);
 
@@ -129,6 +137,7 @@ class CatalogControllerTest {
     assertThat(view).isEqualTo("catalog/Product");
     assertThat(model.asMap().get("product")).isSameAs(product);
     assertThat(model.asMap().get("itemList")).isSameAs(items);
+    assertThat(model.asMap().get("petDetail")).isSameAs(petDetail);
   }
 
   /**
@@ -138,16 +147,26 @@ class CatalogControllerTest {
   void viewItemPopulatesModelWithItemAndProduct() {
     Model model = new ExtendedModelMap();
     Product product = new Product();
-    product.setProductId("FI-SW-01");
+    product.setProductId("K9-BD-01");
     Item item = new Item();
-    item.setItemId("EST-1");
+    item.setItemId("EST-6");
     item.setProduct(product);
-    when(catalogService.getItem("EST-1")).thenReturn(item);
+    when(catalogService.getItem("EST-6")).thenReturn(item);
+    PetDetail detail = new PetDetail();
+    when(petDetailService.getPetDetailByProductId("K9-BD-01")).thenReturn(Optional.of(detail));
 
-    String view = catalogController.viewItem("EST-1", model);
+    String view = catalogController.viewItem("EST-6", model);
 
     assertThat(view).isEqualTo("catalog/Item");
     assertThat(model.asMap().get("item")).isSameAs(item);
     assertThat(model.asMap().get("product")).isSameAs(product);
+    assertThat(model.asMap().get("petDetail")).isSameAs(detail);
+  }
+
+  @Test
+  void viewItemWithUnknownIdReturnsErrorView() {
+    Model model = new ExtendedModelMap();
+    assertThat(catalogController.viewItem("MISSING", model)).isEqualTo("common/Error");
+    assertThat(model.asMap()).containsKey("message").doesNotContainKey("petDetail");
   }
 }

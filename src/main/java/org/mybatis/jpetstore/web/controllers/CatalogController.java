@@ -21,6 +21,7 @@ import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.Item;
 import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.service.CatalogService;
+import org.mybatis.jpetstore.service.PetDetailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,6 +42,9 @@ public class CatalogController {
   /** The catalog service. */
   @Autowired
   private CatalogService catalogService;
+
+  @Autowired
+  private PetDetailService petDetailService;
 
   /**
    * View main.
@@ -90,6 +94,9 @@ public class CatalogController {
       Product product = catalogService.getProduct(productId);
       model.addAttribute("itemList", itemList);
       model.addAttribute("product", product);
+      if (product != null) {
+        addPetDetail(product, model);
+      }
     }
     return "catalog/Product";
   }
@@ -107,10 +114,24 @@ public class CatalogController {
   @GetMapping("/viewItem")
   public String viewItem(@RequestParam("itemId") String itemId, Model model) {
     Item item = catalogService.getItem(itemId);
+    if (item == null) {
+      model.addAttribute("message", "The requested item was not found.");
+      return ERROR_VIEW;
+    }
     Product product = item.getProduct();
     model.addAttribute("item", item);
     model.addAttribute("product", product);
+    if (product != null) {
+      addPetDetail(product, model);
+    }
     return "catalog/Item";
+  }
+
+  private void addPetDetail(Product product, Model model) {
+    petDetailService.getPetDetailByProductId(product.getProductId()).ifPresent(detail -> {
+      model.addAttribute("petDetail", detail);
+      model.addAttribute("petDetailView", new PetDetailView(detail));
+    });
   }
 
   /**

@@ -1,0 +1,52 @@
+<%--
+
+       Copyright 2010-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+
+--%>
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/functions" prefix="fn" %>
+<c:if test="${not empty petDetailView.sources}">
+    <section class="pet-detail pet-detail__references" lang="ko" aria-labelledby="pet-references-title">
+        <h2 id="pet-references-title">자료 출처 및 저작권 안내</h2>
+        <p>기관의 자료를 근거로 요약했습니다. 자료를 인용하거나 연결하는 것이 해당 기관의 프로젝트 보증을 뜻하지는 않습니다.</p>
+        <ul>
+            <c:forEach var="source" items="${petDetailView.sources}">
+                <li>
+                    <strong><c:out value="${source.documentTitle}" /></strong>
+                    <c:choose>
+                        <c:when test="${fn:startsWith(source.originalUrl, 'https://') or fn:startsWith(source.originalUrl, 'http://')}">
+                            <a href="<c:out value='${source.originalUrl}' />" target="_blank" rel="noopener noreferrer">
+                                <c:out value="${source.institutionName}" /> · <c:out value="${source.originalUrl}" />
+                            </a>
+                        </c:when>
+                        <c:otherwise><c:out value="${source.institutionName}" /></c:otherwise>
+                    </c:choose>
+                    <small>
+                        <c:choose>
+                            <c:when test="${source.sourceType eq 'OFFICIAL'}">공식·전문 자료</c:when>
+                            <c:when test="${source.sourceType eq 'SECONDARY'}">보조 전문 자료</c:when>
+                            <c:when test="${source.sourceType eq 'WEB_SEARCH'}">일반 웹 검색 자료</c:when>
+                            <c:otherwise>출처 유형 확인 중</c:otherwise>
+                        </c:choose>
+                        · 확인일 <c:out value="${source.checkedOn}" />
+                    </small>
+                    <c:if test="${not empty source.reuseTerms}">
+                        <small><c:out value="${source.reuseTerms}" /></small>
+                    </c:if>
+                </li>
+            </c:forEach>
+        </ul>
+    </section>
+</c:if>

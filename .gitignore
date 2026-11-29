@@ -10,3 +10,12 @@
 *.properties
 .env
 .github/keys/
+/.jpetstore/
+jpetstore.properties*
+jpetstore.script*
+jpetstore.log*
+jpetstore.data*
+jpetstore.backup*
+jpetstore.lck
+jpetstore.lobs*
+jpetstore.tmp/
