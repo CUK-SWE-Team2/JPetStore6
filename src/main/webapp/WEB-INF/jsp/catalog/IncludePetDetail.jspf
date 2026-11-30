@@ -1,0 +1,72 @@
+<%--
+
+       Copyright 2010-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+
+--%>
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty petDetail.profile}">
+    <section class="pet-detail" lang="ko" aria-labelledby="pet-detail-title">
+        <h2 id="pet-detail-title">동물 상세정보</h2>
+        <h3><c:out value="${empty petDetail.profile.breedName ? product.name : petDetail.profile.breedName}" /></h3>
+        <c:if test="${petDetailView.identityPending}"><p>종 또는 품종을 확인 중입니다. 동물군 정보만 참고하세요.</p></c:if>
+        <c:if test="${not empty petDetailView.introduction}">
+            <section>
+                <h3>품종 또는 종 소개</h3>
+                <c:forEach var="fact" items="${petDetailView.introduction}">
+                    <p><c:out value="${fact.summaryText}" /></p>
+                </c:forEach>
+            </section>
+        </c:if>
+        <table class="pet-detail__table">
+            <caption>기본 특성</caption>
+            <tbody>
+                <tr><th scope="row">동물군</th><td><c:out value="${petDetail.profile.animalGroup}" /></td></tr>
+                <c:if test="${not empty petDetail.profile.breedName}">
+                    <tr><th scope="row">품종</th><td><c:out value="${petDetail.profile.breedName}" /></td></tr>
+                </c:if>
+                <c:if test="${not empty petDetail.profile.speciesScientificName}">
+                    <tr><th scope="row">학명</th><td><i><c:out value="${petDetail.profile.speciesScientificName}" /></i></td></tr>
+                </c:if>
+                <c:set var="petRows" value="${petDetailView.traits}" />
+                <%@ include file="IncludePetFactRows.jspf" %>
+                <c:if test="${not petDetailView.careTimePresent}">
+                    <tr><th scope="row">필요 돌봄 시간</th><td>정보 확인 중</td></tr>
+                </c:if>
+                <c:if test="${not petDetailView.difficultyPresent}">
+                    <tr><th scope="row">사육 난이도</th><td>정보 확인 중</td></tr>
+                </c:if>
+            </tbody>
+        </table>
+        <c:if test="${not empty petDetailView.environment}">
+            <table class="pet-detail__table">
+                <caption>권장 사육환경</caption>
+                <tbody>
+                    <c:set var="petRows" value="${petDetailView.environment}" />
+                    <%@ include file="IncludePetFactRows.jspf" %>
+                </tbody>
+            </table>
+        </c:if>
+        <c:if test="${not empty petDetailView.cautions}">
+            <section class="pet-detail__cautions">
+                <h3>건강 및 관리 주의사항</h3>
+                <ul>
+                    <c:forEach var="fact" items="${petDetailView.cautions}">
+                        <li><c:out value="${fact.summaryText}" /> <%@ include file="IncludePetFactScope.jspf" %></li>
+                    </c:forEach>
+                </ul>
+            </section>
+        </c:if>
+    </section>
+</c:if>

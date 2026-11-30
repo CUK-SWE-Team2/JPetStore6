@@ -25,6 +25,7 @@ import org.mybatis.jpetstore.domain.Item;
 import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.domain.ReviewCriteria;
 import org.mybatis.jpetstore.service.CatalogService;
+import org.mybatis.jpetstore.service.PetDetailService;
 import org.mybatis.jpetstore.service.ReviewService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -42,6 +43,9 @@ public class CatalogController {
   private CatalogService catalogService;
   @Autowired
   private ReviewService reviewService;
+
+  @Autowired
+  private PetDetailService petDetailService;
 
   @GetMapping({ "", "/" })
   public String viewMain() {
@@ -80,6 +84,7 @@ public class CatalogController {
       model.addAttribute("message", "존재하지 않는 상품입니다.");
       return ERROR_VIEW;
     }
+    addPetDetail(product, model);
 
     List<Item> itemList = catalogService.getItemListByProduct(productId);
     model.addAttribute("itemList", itemList);
@@ -121,10 +126,24 @@ public class CatalogController {
   @GetMapping("/viewItem")
   public String viewItem(@RequestParam("itemId") String itemId, Model model) {
     Item item = catalogService.getItem(itemId);
+    if (item == null) {
+      model.addAttribute("message", "The requested item was not found.");
+      return ERROR_VIEW;
+    }
     Product product = item.getProduct();
     model.addAttribute("item", item);
     model.addAttribute("product", product);
+    if (product != null) {
+      addPetDetail(product, model);
+    }
     return "catalog/Item";
+  }
+
+  private void addPetDetail(Product product, Model model) {
+    petDetailService.getPetDetailByProductId(product.getProductId()).ifPresent(detail -> {
+      model.addAttribute("petDetail", detail);
+      model.addAttribute("petDetailView", new PetDetailView(detail));
+    });
   }
 
   @GetMapping("/searchProducts")

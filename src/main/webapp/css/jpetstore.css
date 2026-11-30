@@ -298,6 +298,101 @@ body>#Banner {
   margin-right:auto;
 }
 
+.pet-detail {
+  max-width: 56rem;
+  margin: 1.5rem auto 1rem;
+  text-align: left;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.pet-detail p {
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.pet-detail .pet-detail__table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.pet-detail__table caption {
+  text-align: left;
+  font-weight: bold;
+  margin-bottom: 0.4rem;
+}
+
+.pet-detail__table th,
+.pet-detail__table td {
+  border: 1px solid #c7dacb;
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.pet-detail__table th {
+  width: 27%;
+  background: #ecf5ee;
+  color: #244432;
+}
+
+.pet-detail__table td {
+  background: #fff;
+}
+
+.pet-detail__scope,
+.pet-detail__references li small {
+  display: block;
+  color: #4f5d53;
+  margin-top: 0.2rem;
+}
+
+.pet-detail__web-label {
+  font-size: 0.75rem;
+  color: #555;
+  margin-inline-start: 0.35rem;
+  white-space: nowrap;
+}
+
+.pet-detail__cautions {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #9a530d;
+  background: #fff7ea;
+}
+
+.pet-detail__cautions h3 {
+  margin-top: 0;
+}
+
+.pet-detail__references {
+  padding: 0.75rem 1rem;
+  background: #f6faf7;
+  border: 1px solid #c7dacb;
+}
+
+.pet-detail__references li + li,
+.pet-detail__cautions li + li {
+  margin-top: 0.65rem;
+}
+
+.pet-detail__references li a {
+  display: block;
+}
+
+@media (max-width: 36rem) {
+  body {
+    margin-inline: 0.5rem;
+  }
+
+  .pet-detail__table th,
+  .pet-detail__table td {
+    padding: 0.4rem;
+  }
+}
+
 #BackLink{
   padding: 1ex;
   float: right;

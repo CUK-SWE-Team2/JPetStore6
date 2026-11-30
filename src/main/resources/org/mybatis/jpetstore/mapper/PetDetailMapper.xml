@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+       Copyright 2010-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.mybatis.jpetstore.mapper.PetDetailMapper">
+
+  <resultMap id="petDetail" type="PetDetail">
+    <id property="productId" column="product_id" />
+    <association property="profile" javaType="PetProfile" notNullColumn="profile_product_id">
+      <id property="productId" column="profile_product_id" />
+      <result property="animalGroup" column="animal_group" />
+      <result property="speciesScientificName" column="species_scientific_name" />
+      <result property="breedName" column="breed_name" />
+      <result property="updatedAt" column="updated_at" />
+    </association>
+    <collection property="facts" ofType="PetFact" notNullColumn="fact_id">
+      <id property="factId" column="fact_id" />
+      <result property="factKey" column="fact_key" />
+      <result property="factType" column="fact_type" />
+      <result property="scopeLevel" column="scope_level" />
+      <result property="scopeSubject" column="scope_subject" />
+      <result property="revisionNo" column="fact_revision" />
+      <result property="verificationStatus" column="verification_status" />
+      <result property="summaryText" column="summary_text" />
+      <result property="statusNote" column="status_note" />
+      <result property="recordedAt" column="recorded_at" />
+      <result property="rubricCode" column="rubric_code" />
+      <result property="rubricVersion" column="rubric_version" />
+      <result property="criteriaText" column="criteria_text" />
+      <result property="evidenceStatus" column="evidence_status" />
+      <result property="valueOrigin" column="value_origin" />
+      <result property="careMinMinutes" column="care_min_minutes" />
+      <result property="careMaxMinutes" column="care_max_minutes" />
+      <result property="carePeriod" column="care_period" />
+      <collection property="sources" ofType="SourceReference" notNullColumn="source_id">
+        <id property="sourceId" column="source_id" />
+        <result property="revisionNo" column="source_revision" />
+        <result property="institutionName" column="institution_name" />
+        <result property="originalUrl" column="original_url" />
+        <result property="documentTitle" column="document_title" />
+        <result property="checkedOn" column="checked_on" />
+        <result property="reuseTerms" column="reuse_terms" />
+        <result property="sourceType" column="source_type" />
+      </collection>
+    </collection>
+  </resultMap>
+
+  <select id="hasCareMetadata" resultType="boolean">
+    SELECT COUNT(*) = 6 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = 'PUBLIC' AND
+      ((TABLE_NAME = 'PET_FACT' AND COLUMN_NAME IN
+        ('EVIDENCE_STATUS', 'VALUE_ORIGIN', 'CARE_MIN_MINUTES', 'CARE_MAX_MINUTES', 'CARE_PERIOD'))
+       OR (TABLE_NAME = 'SOURCE_REFERENCE' AND COLUMN_NAME = 'SOURCE_TYPE'))
+  </select>
+
+  <select id="getPetDetailByProductId" resultMap="petDetail">
+    SELECT p.productid AS product_id,
+           pr.product_id AS profile_product_id,
+           pr.animal_group, pr.species_scientific_name, pr.breed_name, pr.updated_at,
+           f.fact_id, f.fact_key, f.fact_type, f.scope_level, f.scope_subject,
+           f.revision_no AS fact_revision, f.verification_status, f.summary_text,
+           f.status_note, f.recorded_at,
+           r.rubric_code, r.rubric_version, r.criteria_text,
+           s.source_id, s.original_url, s.revision_no AS source_revision,
+           s.institution_name, s.document_title, s.checked_on, s.reuse_terms,
+           <choose>
+             <when test="careMetadata">
+               COALESCE(f.evidence_status, CASE WHEN f.verification_status = 'VERIFIED' THEN 'VERIFIED'
+                   WHEN f.verification_status = 'UNKNOWN' THEN 'MISSING' END) AS evidence_status,
+               f.value_origin, f.care_min_minutes, f.care_max_minutes, f.care_period, s.source_type
+             </when>
+             <otherwise>
+               CASE WHEN f.verification_status = 'VERIFIED' THEN 'VERIFIED'
+                   WHEN f.verification_status = 'UNKNOWN' THEN 'MISSING' END AS evidence_status,
+               NULL AS value_origin, NULL AS care_min_minutes, NULL AS care_max_minutes,
+               NULL AS care_period, NULL AS source_type
+             </otherwise>
+           </choose>
+    FROM product p
+    LEFT JOIN pet_profile pr ON pr.product_id = p.productid
+    LEFT JOIN pet_fact f ON f.product_id = pr.product_id
+        AND NOT EXISTS (
+            SELECT 1 FROM pet_fact newer
+            WHERE newer.product_id = f.product_id
+              AND newer.fact_key = f.fact_key
+              AND newer.revision_no &gt; f.revision_no
+        )
+    LEFT JOIN pet_difficulty_rubric r
+        ON r.rubric_code = f.rubric_code AND r.rubric_version = f.rubric_version
+    LEFT JOIN pet_fact_source fs ON fs.fact_id = f.fact_id
+    LEFT JOIN source_reference s ON s.source_id = fs.source_id
+    WHERE p.productid = #{productId}
+    ORDER BY f.fact_type, f.fact_key, f.fact_id, s.source_id
+  </select>
+
+</mapper>

@@ -75,7 +75,11 @@
 
     </table>
 
+    <%@ include file="IncludePetDetail.jspf" %>
+
 </div>
+
+<%@ include file="IncludePetSources.jspf" %>
 
 <!-- ======================================= -->
 <!-- 구매자 리뷰 -->

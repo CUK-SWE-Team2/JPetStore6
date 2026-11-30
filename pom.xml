@@ -61,6 +61,7 @@
     <!-- Java Usage -->
     <java.version>11</java.version>
     <java.release.version>11</java.release.version>
+    <maven.build.timestamp.format>yyyyMMdd-HHmmss-SSS</maven.build.timestamp.format>
 
     <!-- Configuration -->
     <clirr.comparisonVersion>6.0.2</clirr.comparisonVersion>
@@ -304,6 +305,13 @@
               <goal>start</goal>
             </goals>
             <phase>pre-integration-test</phase>
+            <configuration>
+              <container>
+                <systemProperties>
+                  <JPETSTORE_DB_DIR>${java.io.tmpdir}/jpetstore-it-${maven.build.timestamp}</JPETSTORE_DB_DIR>
+                </systemProperties>
+              </container>
+            </configuration>
           </execution>
           <execution>
             <id>stop-container</id>
