@@ -407,6 +407,141 @@ body>#Banner {
   background-color:#fff;
 }
 
+#RecommendationEntry {
+  float: right;
+  width: 20%;
+  padding-top: 3em;
+  text-align: center;
+}
+
+#RecommendationEntry a.Button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 50px;
+  padding: 14px 20px;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+  color: #5b21b6;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(91, 33, 182, .10);
+  transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+#RecommendationEntry a.Button::after {
+  content: "\2192";
+  font-size: 18px;
+  font-weight: 400;
+}
+
+#RecommendationEntry a.Button:hover {
+  background: #e9e2ff;
+  color: #4c1d95;
+  box-shadow: 0 7px 18px rgba(91, 33, 182, .16);
+  transform: translateY(-2px);
+}
+
+#RecommendationEntry a.Button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(91, 33, 182, .12);
+}
+
+#RecommendationEntry a.Button:focus-visible {
+  outline: 3px solid #7c3aed;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #RecommendationEntry a.Button {
+    transition: none;
+  }
+
+  #RecommendationEntry a.Button:hover {
+    transform: none;
+  }
+}
+
+#Recommendation a.Button, #Recommendation button {
+  display: inline-block;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: #005e21;
+  color: white;
+  font-size: 1em;
+  cursor: pointer;
+}
+
+#Recommendation {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px;
+  line-height: 1.6;
+}
+
+#Recommendation p {
+  padding: 8px 0;
+}
+
+#Recommendation fieldset {
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid #ccc;
+}
+
+#Recommendation legend {
+  font-weight: bold;
+}
+
+#Recommendation textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font: inherit;
+}
+
+.recommendation-option {
+  display: block;
+  padding: 8px 0;
+}
+
+#Recommendation .recommendation-error {
+  color: #a21c15;
+  background: #fff2f0;
+  padding: 12px;
+}
+
+#Recommendation a {
+  margin-right: 16px;
+}
+
+#Recommendation .recommendation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#Recommendation .recommendation-actions a {
+  margin-right: 0;
+}
+
+@media (max-width: 850px) {
+  #RecommendationEntry {
+    clear: both;
+    float: none;
+    width: 100%;
+    padding-top: 16px;
+  }
+}
+
 #MyList{
   width: 30%;
   float: left;
