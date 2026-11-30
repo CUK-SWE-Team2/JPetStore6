@@ -35,6 +35,7 @@ import org.mybatis.jpetstore.domain.Order;
 import org.mybatis.jpetstore.domain.PetDetail;
 import org.mybatis.jpetstore.domain.PetFact;
 import org.mybatis.jpetstore.domain.Product;
+import org.mybatis.jpetstore.domain.Review;
 import org.mybatis.jpetstore.domain.ReviewCriteria;
 import org.mybatis.jpetstore.domain.ReviewEvaluation;
 import org.mybatis.jpetstore.service.AccountService;
@@ -164,7 +165,10 @@ class FileDatabaseTest {
       assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(23);
       ReviewService reviews = application.getBean(ReviewService.class);
       assertThat(reviews.countReviews("K9-BD-01")).isEqualTo(3);
-      assertThat(reviews.getReviewByProductAndUser("K9-BD-01", "j2ee").getContent()).isEqualTo("기존 후기");
+      assertThat(reviews.getReviewByProductAndUser("K9-BD-01", "j2ee")).satisfies(review -> {
+        assertThat(review.getContent()).isEqualTo("기존 후기");
+        assertThat(review.getDisplayUsername()).isEqualTo("j2ee");
+      });
       assertThat(reviews.getReviewByProductAndUser("K9-BD-01", sampleAuthor)).satisfies(review -> {
         assertThat(review.getReviewId()).isEqualTo(previousSampleId);
         assertThat(review.getContent()).startsWith("집에서는 발밑에").doesNotContain("시연용 리뷰");
@@ -204,7 +208,7 @@ class FileDatabaseTest {
           }
           assertThat(reviews.hasPurchased(productId, review.getUsername())).isFalse();
           assertThat(accounts.getAccount(review.getUsername(), "anything")).isNull();
-        });
+        }).extracting(Review::getDisplayUsername).containsExactlyInAnyOrder("모카집사", "주말산책");
       }
     }
 

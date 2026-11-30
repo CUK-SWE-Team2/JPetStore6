@@ -54,6 +54,16 @@ public class Review implements Serializable {
     return username;
   }
 
+  public String getDisplayUsername() {
+    if ("demo-review-author-sample-01".equals(username)) {
+      return "모카집사";
+    }
+    if ("demo-review-author-sample-02".equals(username)) {
+      return "주말산책";
+    }
+    return username;
+  }
+
   public void setUsername(String username) {
     this.username = username;
   }
