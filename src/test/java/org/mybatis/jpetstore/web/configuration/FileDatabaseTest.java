@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -172,6 +173,7 @@ class FileDatabaseTest {
       assertThat(reviews.getReviewByProductAndUser("K9-BD-01", sampleAuthor)).satisfies(review -> {
         assertThat(review.getReviewId()).isEqualTo(previousSampleId);
         assertThat(review.getContent()).startsWith("집에서는 발밑에").doesNotContain("시연용 리뷰");
+        assertThat(review.getDisplayUsername()).isEqualTo("소파옆감자");
         assertThat(review.getEvaluations())
             .filteredOn(evaluation -> "ACTIVITY_LEVEL".equals(evaluation.getMetricCode()))
             .extracting(ReviewEvaluation::getValueCode).containsExactly("LOW");
@@ -189,13 +191,15 @@ class FileDatabaseTest {
           .flatMap(category -> catalog.getProductListByCategory(category.getCategoryId()).stream())
           .collect(Collectors.toList());
       assertThat(products).hasSize(16);
+      List<String> displayNames = new ArrayList<>();
       for (Product product : products) {
         String productId = product.getProductId();
         boolean observationOnly = "FI-SW-02".equals(productId) || "RP-SN-01".equals(productId);
         Map<String, ReviewCriteria.Metric> metrics = ReviewCriteria.getAllMetrics(product.getCategoryId()).stream()
             .filter(metric -> !observationOnly || "EXPERIENCE_PERIOD".equals(metric.getCode()))
             .collect(Collectors.toMap(ReviewCriteria.Metric::getCode, metric -> metric));
-        assertThat(reviews.getReviewsByProductId(productId)).hasSize(2).allSatisfy(review -> {
+        List<Review> seededReviews = reviews.getReviewsByProductId(productId);
+        assertThat(seededReviews).hasSize(2).allSatisfy(review -> {
           assertThat(review.getContent()).isNotBlank().doesNotContain("시연용 리뷰");
           assertThat(review.getEvaluations()).extracting(ReviewEvaluation::getMetricCode)
               .containsExactlyInAnyOrderElementsOf(metrics.keySet());
@@ -208,8 +212,12 @@ class FileDatabaseTest {
           }
           assertThat(reviews.hasPurchased(productId, review.getUsername())).isFalse();
           assertThat(accounts.getAccount(review.getUsername(), "anything")).isNull();
-        }).extracting(Review::getDisplayUsername).containsExactlyInAnyOrder("모카집사", "주말산책");
+          assertThat(review.getDisplayUsername()).as("display name for %s", productId).isNotBlank()
+              .isNotEqualTo(review.getUsername());
+        });
+        seededReviews.forEach(review -> displayNames.add(review.getDisplayUsername()));
       }
+      assertThat(displayNames).hasSize(32).doesNotHaveDuplicates();
     }
 
     try (FileSystemXmlApplicationContext application = openApplication()) {
