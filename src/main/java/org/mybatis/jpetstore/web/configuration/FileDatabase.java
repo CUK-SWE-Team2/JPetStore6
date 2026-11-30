@@ -18,7 +18,6 @@ package org.mybatis.jpetstore.web.configuration;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,8 +34,8 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 public class FileDatabase extends SimpleDriverDataSource {
 
   public FileDatabase(String databaseDirectory) throws IOException {
-    Path directory = databaseDirectory.trim().isEmpty()
-        ? Paths.get(System.getProperty("user.home"), ".jpetstore", "data") : Paths.get(databaseDirectory);
+    Path directory = databaseDirectory.trim().isEmpty() ? Path.of(System.getProperty("user.home"), ".jpetstore", "data")
+        : Path.of(databaseDirectory);
     if (!directory.isAbsolute() || directory.toString().contains(";")) {
       throw new IllegalArgumentException("JPETSTORE_DB_DIR must be an absolute directory without a semicolon");
     }

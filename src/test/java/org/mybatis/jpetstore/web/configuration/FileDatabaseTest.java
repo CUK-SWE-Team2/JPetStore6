@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.util.Collections;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
@@ -162,8 +162,8 @@ class FileDatabaseTest {
 
   private FileSystemXmlApplicationContext openApplication() {
     FileSystemXmlApplicationContext application = new FileSystemXmlApplicationContext();
-    application.getEnvironment().getPropertySources().addFirst(new MapPropertySource("testDatabase",
-        Collections.singletonMap("JPETSTORE_DB_DIR", databaseDirectory.toString())));
+    application.getEnvironment().getPropertySources()
+        .addFirst(new MapPropertySource("testDatabase", Map.of("JPETSTORE_DB_DIR", databaseDirectory.toString())));
     application.setConfigLocation("file:src/main/webapp/WEB-INF/applicationContext.xml");
     application.refresh();
     return application;
