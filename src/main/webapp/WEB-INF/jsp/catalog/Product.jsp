@@ -396,7 +396,7 @@
 
             <div>
                 <strong>
-                    <c:out value="${review.username}"/>
+                    <c:out value="${review.displayUsername}"/>
                 </strong>
 
                 &nbsp; | &nbsp;

@@ -20,7 +20,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
@@ -32,10 +35,15 @@ import org.mybatis.jpetstore.domain.Item;
 import org.mybatis.jpetstore.domain.Order;
 import org.mybatis.jpetstore.domain.PetDetail;
 import org.mybatis.jpetstore.domain.PetFact;
+import org.mybatis.jpetstore.domain.Product;
+import org.mybatis.jpetstore.domain.Review;
+import org.mybatis.jpetstore.domain.ReviewCriteria;
+import org.mybatis.jpetstore.domain.ReviewEvaluation;
 import org.mybatis.jpetstore.service.AccountService;
 import org.mybatis.jpetstore.service.CatalogService;
 import org.mybatis.jpetstore.service.OrderService;
 import org.mybatis.jpetstore.service.PetDetailService;
+import org.mybatis.jpetstore.service.ReviewService;
 import org.springframework.context.support.FileSystemXmlApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.io.ClassPathResource;
@@ -93,6 +101,21 @@ class FileDatabaseTest {
     JdbcTemplate existing = new JdbcTemplate(existingDatabase);
     existing.execute("CREATE TABLE JPETSTORE_BOOTSTRAP (VERSION INT NOT NULL PRIMARY KEY)");
     existing.update("UPDATE PRODUCT SET DESCN = 'Preserved description' WHERE PRODUCTID = 'K9-BD-01'");
+    existing.update("INSERT INTO product_review (productid, userid, rating, content) VALUES (?, ?, ?, ?)", "K9-BD-01",
+        "j2ee", 5, "기존 후기");
+    String sampleAuthor = "demo-review-author-sample-01";
+    existing.update(
+        "INSERT INTO account (userid, email, firstname, lastname, addr1, city, state, zip, country, phone) "
+            + "VALUES (?, 'review1@example.invalid', 'Demo', 'Reviewer 1', '-', '-', '-', '-', '-', '-')",
+        sampleAuthor);
+    existing.update("INSERT INTO product_review (productid, userid, rating, content) VALUES (?, ?, ?, ?)", "K9-BD-01",
+        sampleAuthor, 1, "[시연용 리뷰] 이전 데이터");
+    long previousSampleId = existing.queryForObject("SELECT reviewid FROM product_review WHERE userid = ?", Long.class,
+        sampleAuthor);
+    existing.update(
+        "INSERT INTO review_evaluation (reviewid, metriccode, valuecode) VALUES (?, 'ACTIVITY_LEVEL', 'HIGH')",
+        previousSampleId);
+    existing.update("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (2)");
     existingDatabase.shutdown();
 
     try (FileSystemXmlApplicationContext application = openApplication()) {
@@ -138,8 +161,69 @@ class FileDatabaseTest {
             assertThat(fact.getSources()).isEmpty();
           });
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
-      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM JPETSTORE_BOOTSTRAP", Integer.class)).isEqualTo(1);
+      assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
+          .containsExactlyInAnyOrder(1, 2, 3);
       assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(23);
+      ReviewService reviews = application.getBean(ReviewService.class);
+      assertThat(reviews.countReviews("K9-BD-01")).isEqualTo(3);
+      assertThat(reviews.getReviewByProductAndUser("K9-BD-01", "j2ee")).satisfies(review -> {
+        assertThat(review.getContent()).isEqualTo("기존 후기");
+        assertThat(review.getDisplayUsername()).isEqualTo("j2ee");
+      });
+      assertThat(reviews.getReviewByProductAndUser("K9-BD-01", sampleAuthor)).satisfies(review -> {
+        assertThat(review.getReviewId()).isEqualTo(previousSampleId);
+        assertThat(review.getContent()).startsWith("집에서는 발밑에").doesNotContain("시연용 리뷰");
+        assertThat(review.getDisplayUsername()).isEqualTo("소파옆감자");
+        assertThat(review.getEvaluations())
+            .filteredOn(evaluation -> "ACTIVITY_LEVEL".equals(evaluation.getMetricCode()))
+            .extracting(ReviewEvaluation::getValueCode).containsExactly("LOW");
+      });
+    }
+  }
+
+  @Test
+  void seedsDemoReviewsAutomaticallyAndPreservesThemAcrossRestarts() {
+    try (FileSystemXmlApplicationContext application = openApplication()) {
+      ReviewService reviews = application.getBean(ReviewService.class);
+      CatalogService catalog = application.getBean(CatalogService.class);
+      AccountService accounts = application.getBean(AccountService.class);
+      List<Product> products = catalog.getCategoryList().stream()
+          .flatMap(category -> catalog.getProductListByCategory(category.getCategoryId()).stream())
+          .collect(Collectors.toList());
+      assertThat(products).hasSize(16);
+      List<String> displayNames = new ArrayList<>();
+      for (Product product : products) {
+        String productId = product.getProductId();
+        boolean observationOnly = "FI-SW-02".equals(productId) || "RP-SN-01".equals(productId);
+        Map<String, ReviewCriteria.Metric> metrics = ReviewCriteria.getAllMetrics(product.getCategoryId()).stream()
+            .filter(metric -> !observationOnly || "EXPERIENCE_PERIOD".equals(metric.getCode()))
+            .collect(Collectors.toMap(ReviewCriteria.Metric::getCode, metric -> metric));
+        List<Review> seededReviews = reviews.getReviewsByProductId(productId);
+        assertThat(seededReviews).hasSize(2).allSatisfy(review -> {
+          assertThat(review.getContent()).isNotBlank().doesNotContain("시연용 리뷰");
+          assertThat(review.getEvaluations()).extracting(ReviewEvaluation::getMetricCode)
+              .containsExactlyInAnyOrderElementsOf(metrics.keySet());
+          assertThat(review.getEvaluations())
+              .allSatisfy(evaluation -> assertThat(metrics.get(evaluation.getMetricCode()).getOptions())
+                  .containsKey(evaluation.getValueCode()));
+          if (observationOnly) {
+            assertThat(review.getEvaluations()).extracting(ReviewEvaluation::getValueCode)
+                .containsExactly("NO_EXPERIENCE");
+          }
+          assertThat(reviews.hasPurchased(productId, review.getUsername())).isFalse();
+          assertThat(accounts.getAccount(review.getUsername(), "anything")).isNull();
+          assertThat(review.getDisplayUsername()).as("display name for %s", productId).isNotBlank()
+              .isNotEqualTo(review.getUsername());
+        });
+        seededReviews.forEach(review -> displayNames.add(review.getDisplayUsername()));
+      }
+      assertThat(displayNames).hasSize(32).doesNotHaveDuplicates();
+    }
+
+    try (FileSystemXmlApplicationContext application = openApplication()) {
+      JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM product_review", Integer.class)).isEqualTo(32);
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM review_evaluation", Integer.class)).isEqualTo(172);
     }
   }
 

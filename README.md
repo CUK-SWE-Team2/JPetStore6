@@ -90,6 +90,16 @@ For manual verification, set `JPETSTORE_DB_DIR` to a separate test directory bef
 starting Tomcat. Use that same directory for the restart check and restore your
 development setting afterward.
 
+### Demo reviews
+
+Migration version 3 automatically loads two sample reviews for each of the
+16 catalog products from `demo-review-seed.sql`, which ships inside the WAR.
+It runs once on new and existing databases, refreshes the earlier samples,
+and preserves reviews from regular accounts. The fictional review scenarios
+use animal references listed in the seed file. The demo authors have no login
+credentials or purchase history. Regular review submissions still require a
+purchase.
+
 ## Run on Docker
 ```
 docker build . -t jpetstore

@@ -54,6 +54,10 @@ public class FileDatabase extends SimpleDriverDataSource {
           initializeCatalog(connection);
         }
         migratePetDetails(connection);
+        // Version 3 also refreshes sample reviews in databases that ran the smaller version 2 seed.
+        if (!hasMigration(connection, 3)) {
+          applySeed(connection, "database/demo-review-seed.sql", 3);
+        }
       } catch (RuntimeException | SQLException failure) {
         try {
           shutdown(connection);
@@ -81,21 +85,30 @@ public class FileDatabase extends SimpleDriverDataSource {
   }
 
   private void migratePetDetails(Connection connection) throws SQLException {
+    if (hasMigration(connection, 1)) {
+      return;
+    }
+    // HSQLDB commits DDL independently. Keep it retryable and commit the seed and version together.
+    new ResourceDatabasePopulator(new ClassPathResource("database/pet-detail-schema.sql")).populate(connection);
+    applySeed(connection, "database/pet-detail-pilot-seed.sql", 1);
+  }
+
+  private boolean hasMigration(Connection connection, int version) throws SQLException {
+    try (Statement statement = connection.createStatement(); ResultSet versions = statement
+        .executeQuery("SELECT VERSION FROM JPETSTORE_BOOTSTRAP WHERE VERSION = " + version)) {
+      return versions.next();
+    }
+  }
+
+  private void applySeed(Connection connection, String resource, int version) throws SQLException {
+    boolean autoCommit = connection.getAutoCommit();
     try (Statement statement = connection.createStatement()) {
-      try (ResultSet versions = statement.executeQuery("SELECT VERSION FROM JPETSTORE_BOOTSTRAP WHERE VERSION = 1")) {
-        if (versions.next()) {
-          return;
-        }
-      }
-      // HSQLDB commits DDL independently. Keep it retryable and commit the seed and version together.
-      new ResourceDatabasePopulator(new ClassPathResource("database/pet-detail-schema.sql")).populate(connection);
       connection.setAutoCommit(false);
       try {
-        ResourceDatabasePopulator seed = new ResourceDatabasePopulator(
-            new ClassPathResource("database/pet-detail-pilot-seed.sql"));
+        ResourceDatabasePopulator seed = new ResourceDatabasePopulator(new ClassPathResource(resource));
         seed.setSqlScriptEncoding("UTF-8");
         seed.populate(connection);
-        statement.executeUpdate("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (1)");
+        statement.executeUpdate("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (" + version + ")");
         connection.commit();
       } catch (RuntimeException | SQLException failure) {
         try {
@@ -106,6 +119,7 @@ public class FileDatabase extends SimpleDriverDataSource {
         throw failure;
       }
     }
+    connection.setAutoCommit(autoCommit);
   }
 
   private boolean hasTable(Connection connection, String tablePattern) throws SQLException {
