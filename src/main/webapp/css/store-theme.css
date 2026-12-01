@@ -132,6 +132,11 @@ td .Button { white-space: nowrap; }
 .responsibility-check input { margin-top: .3rem; }
 .muted { color: var(--muted); font-size: .9rem; }
 .loading-status, #purchaseStatus { color: var(--green); }
+/* The empty status line JS appends to forms must not take space, or it pushes buttons out of line. */
+.loading-status:empty { display: none; }
+.loading-status:not(:empty)::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-status:not(:empty)::before { animation: none; } }
 .pet-detail { max-width: none; margin-top: 2rem; }
 .pet-detail__table th { width: 27%; }
 .pet-detail__references { border-radius: 12px; padding: 1.2rem; }

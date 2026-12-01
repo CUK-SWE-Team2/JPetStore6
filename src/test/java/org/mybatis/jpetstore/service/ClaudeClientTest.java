@@ -91,6 +91,7 @@ class ClaudeClientTest {
     assertThat(sent.get("system").asText()).startsWith("sys").contains("'respond'");
     assertThat(sent.get("messages").get(0).get("content").asText()).isEqualTo("안녕");
     assertThat(sent.get("tool_choice").get("type").asText()).isEqualTo("auto");
+    assertThat(sent.get("max_tokens").asInt()).isEqualTo(ClaudeClient.MAX_TOKENS).isGreaterThanOrEqualTo(4096);
   }
 
   @Test

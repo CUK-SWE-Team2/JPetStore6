@@ -101,7 +101,8 @@
       if (busy) { event.preventDefault(); return; }
       busy = true;
       form.setAttribute('aria-busy', 'true');
-      status.textContent = '답변을 처리하고 있어요. 잠시 기다려 주세요…';
+      status.textContent = (form.getAttribute('action') || '').indexOf('/recommendation/chat/') >= 0
+        ? 'AI가 답변을 준비하고 있어요. 10초 이상 걸릴 수 있어요…' : '답변을 처리하고 있어요. 잠시 기다려 주세요…';
       form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = true; });
     });
     window.addEventListener('pageshow', function () {
@@ -111,6 +112,16 @@
       form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = false; });
     });
   });
+
+  // Chat answer: Enter sends, Shift+Enter inserts a newline. Enter that confirms IME composition (Korean) must not send.
+  var answerBox = document.querySelector('#Recommendation form[action$="/chat/answer"] textarea');
+  if (answerBox) {
+    answerBox.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) { return; }
+      event.preventDefault();
+      answerBox.form.requestSubmit();
+    });
+  }
 
   // Legacy table-based forms gain accessible names without changing their bindings.
   document.querySelectorAll('#Catalog input:not([type="hidden"]), #Catalog select').forEach(function (input) {
