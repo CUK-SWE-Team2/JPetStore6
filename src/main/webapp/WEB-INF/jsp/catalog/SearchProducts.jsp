@@ -21,7 +21,7 @@
 
 <div id="Catalog">
 
-    <table>
+    <table class="catalog-list" aria-label="Search results">
         <tr>
             <th>&nbsp;</th>
             <th>Product ID</th>
