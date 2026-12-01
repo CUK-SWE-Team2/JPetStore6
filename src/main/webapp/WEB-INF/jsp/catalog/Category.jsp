@@ -23,7 +23,7 @@
 
     <h2>${category.name}</h2>
 
-    <table>
+    <table class="catalog-list" aria-label="Category products">
         <tr>
             <th>Product ID</th>
             <th>Name</th>

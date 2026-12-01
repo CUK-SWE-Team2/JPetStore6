@@ -18,6 +18,7 @@ package org.mybatis.jpetstore.web.controllers;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import javax.servlet.http.HttpSession;
 
@@ -97,6 +98,12 @@ public class OrderController {
    */
   @GetMapping("/new")
   public String newOrderForm(HttpSession session, Model model) {
+    synchronized (session) {
+      return prepareOrder(session, model);
+    }
+  }
+
+  private String prepareOrder(HttpSession session, Model model) {
     AccountController.AccountSession accountSession = (AccountController.AccountSession) session
         .getAttribute("accountBean");
     Cart cart = (Cart) session.getAttribute("cart");
@@ -106,10 +113,11 @@ public class OrderController {
           "You must sign on before attempting to check out. Please sign on and try checking out again.");
       return "redirect:/account";
     }
-    if (cart != null) {
+    if (cart != null && cart.getNumberOfItems() > 0) {
       Order order = new Order();
       order.initOrder(accountSession.getAccount(), cart);
       session.setAttribute("order", order);
+      session.removeAttribute("purchaseToken");
       model.addAttribute("order", order);
       model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
       return NEW_ORDER_VIEW;
@@ -137,25 +145,51 @@ public class OrderController {
   @PostMapping("/new")
   public String newOrder(@ModelAttribute Order order,
       @RequestParam(value = "shippingAddressRequired", defaultValue = "false") boolean shippingAddressRequired,
-      @RequestParam(value = "confirmed", defaultValue = "false") boolean confirmed, HttpSession session, Model model) {
+      @RequestParam(value = "confirmed", defaultValue = "false") boolean confirmed,
+      @RequestParam(value = "responsibilityAccepted", defaultValue = "false") boolean responsibilityAccepted,
+      @RequestParam(value = "purchaseToken", required = false) String purchaseToken, HttpSession session, Model model) {
+    synchronized (session) {
+      return processOrder(order, shippingAddressRequired, confirmed, responsibilityAccepted, purchaseToken, session,
+          model);
+    }
+  }
+
+  private String processOrder(Order order, boolean shippingAddressRequired, boolean confirmed,
+      boolean responsibilityAccepted, String purchaseToken, HttpSession session, Model model) {
+    AccountController.AccountSession account = (AccountController.AccountSession) session.getAttribute("accountBean");
+    if (account == null || !account.isAuthenticated()) {
+      return "redirect:/account";
+    }
 
     Order sessionOrder = (Order) session.getAttribute("order");
+    if (sessionOrder == null || !account.getAccount().getUsername().equals(sessionOrder.getUsername())
+        || sessionOrder.getLineItems().isEmpty()) {
+      model.addAttribute("message", "주문이 만료되었거나 이미 처리되었습니다. 장바구니에서 다시 시작해 주세요.");
+      return ERROR_VIEW;
+    }
 
     // When confirming, use the session order directly - the confirm form only
     // submits confirmed=true with no other fields, so @ModelAttribute Order is empty
     if (confirmed) {
-      if (sessionOrder != null) {
-        orderService.insertOrder(sessionOrder);
-        session.setAttribute("cart", new Cart());
-        model.addAttribute("message", "Thank you, your order has been submitted.");
-        model.addAttribute("order", sessionOrder);
-        return VIEW_ORDER_VIEW;
-      } else {
-        model.addAttribute("message", "An error occurred processing your order (order was null).");
+      if (purchaseToken == null || !purchaseToken.equals(session.getAttribute("purchaseToken"))) {
+        model.addAttribute("message", "유효하지 않은 구매 확인입니다. 장바구니에서 다시 시작해 주세요.");
         return ERROR_VIEW;
       }
+      if (!responsibilityAccepted) {
+        model.addAttribute("message", "책임 있는 양육 안내를 읽고 확인란을 선택해 주세요.");
+        model.addAttribute("order", sessionOrder);
+        return CONFIRM_VIEW;
+      }
+      // Hold the session lock through the transaction and consume only after success.
+      // Concurrent clicks, refreshes and stale tabs cannot insert this draft twice.
+      orderService.insertOrder(sessionOrder);
+      session.removeAttribute("order");
+      session.removeAttribute("purchaseToken");
+      session.setAttribute("cart", new Cart());
+      return "redirect:/order/view?orderId=" + sessionOrder.getOrderId();
     }
 
+    session.removeAttribute("purchaseToken");
     if (sessionOrder != null) {
       // Only overwrite fields that were actually submitted (non-null).
       // ShippingForm only posts ship fields; NewOrderForm only posts billing/payment fields.
@@ -201,8 +235,23 @@ public class OrderController {
       return SHIPPING_VIEW;
     } else {
       session.setAttribute("order", order);
+      session.setAttribute("purchaseToken", UUID.randomUUID().toString());
       model.addAttribute("order", order);
       return CONFIRM_VIEW;
+    }
+  }
+
+  @PostMapping("/cancel")
+  public String cancelOrder(@RequestParam(value = "purchaseToken", required = false) String purchaseToken,
+      HttpSession session, Model model) {
+    synchronized (session) {
+      if (purchaseToken == null || !purchaseToken.equals(session.getAttribute("purchaseToken"))) {
+        model.addAttribute("message", "유효하지 않은 구매 확인입니다. 장바구니에서 다시 시작해 주세요.");
+        return ERROR_VIEW;
+      }
+      session.removeAttribute("order");
+      session.removeAttribute("purchaseToken");
+      return "redirect:/cart";
     }
   }
 

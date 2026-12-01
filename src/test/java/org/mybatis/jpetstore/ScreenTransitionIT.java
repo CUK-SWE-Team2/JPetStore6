@@ -57,7 +57,7 @@ class ScreenTransitionIT {
     browser = CHROME;
     headless = true;
     timeout = TimeUnit.SECONDS.toMillis(10);
-    baseUrl = "http://127.0.0.1:8080/jpetstore";
+    baseUrl = System.getProperty("jpetstore.baseUrl", "http://127.0.0.1:8080/jpetstore");
   }
 
   /**
@@ -68,6 +68,61 @@ class ScreenTransitionIT {
     SelenideElement element = $(By.linkText("Sign Out"));
     if (element.exists()) {
       element.click();
+    }
+  }
+
+  @Test
+  void testHeroCategoryModalNavigation() {
+    String[][] categories = { { "FISH", "Fish" }, { "DOGS", "Dogs" }, { "CATS", "Cats" }, { "REPTILES", "Reptiles" },
+        { "BIRDS", "Birds" } };
+    for (String[] category : categories) {
+      open("/catalog");
+      $("#categoryDialog").shouldNotBe(com.codeborne.selenide.Condition.visible);
+      $("#openCategoryDialog").click();
+      $("#categoryDialog").shouldBe(com.codeborne.selenide.Condition.visible);
+      $$("#categoryDialog nav a").shouldHave(size(5));
+      $("#categoryDialog a[href$='categoryId=" + category[0] + "']").click();
+      $("#Catalog h2").shouldHave(text(category[1]));
+      assertThat(com.codeborne.selenide.WebDriverRunner.url())
+          .endsWith("/catalog/viewCategory?categoryId=" + category[0]);
+      assertThat($$("#Catalog table td a").size()).isGreaterThan(0);
+    }
+  }
+
+  @Test
+  void testHeroCategoryModalKeyboardAndMobile() {
+    open("/catalog");
+    $("#openCategoryDialog").sendKeys(org.openqa.selenium.Keys.ENTER);
+    $("#closeCategoryDialog").shouldBe(com.codeborne.selenide.Condition.focused);
+    $("#closeCategoryDialog")
+        .sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.SHIFT, org.openqa.selenium.Keys.TAB));
+    $("#categoryDialog a[href$='categoryId=BIRDS']").shouldBe(com.codeborne.selenide.Condition.focused)
+        .sendKeys(org.openqa.selenium.Keys.TAB);
+    $("#closeCategoryDialog").shouldBe(com.codeborne.selenide.Condition.focused)
+        .sendKeys(org.openqa.selenium.Keys.ESCAPE);
+    $("#categoryDialog").shouldNotBe(com.codeborne.selenide.Condition.visible);
+    $("#openCategoryDialog").shouldBe(com.codeborne.selenide.Condition.focused);
+    $("#openCategoryDialog").click();
+    $("#closeCategoryDialog").click();
+    $("#categoryDialog").shouldNotBe(com.codeborne.selenide.Condition.visible);
+    $("#openCategoryDialog").shouldBe(com.codeborne.selenide.Condition.focused);
+    org.openqa.selenium.chromium.HasCdp cdp = (org.openqa.selenium.chromium.HasCdp) com.codeborne.selenide.WebDriverRunner
+        .getWebDriver();
+    try {
+      cdp.executeCdpCommand("Emulation.setDeviceMetricsOverride",
+          java.util.Map.of("width", 390, "height", 844, "deviceScaleFactor", 1, "mobile", true));
+      $("#openCategoryDialog").click();
+      $("#categoryDialog").shouldBe(com.codeborne.selenide.Condition.visible);
+      Boolean fits = com.codeborne.selenide.Selenide
+          .executeJavaScript("const d = document.getElementById('categoryDialog'); const r = d.getBoundingClientRect();"
+              + "return innerWidth === 390 && r.left >= 0 && r.right <= innerWidth"
+              + " && r.top >= 0 && r.bottom <= innerHeight && d.scrollWidth <= d.clientWidth;");
+      assertThat(fits).isTrue();
+      com.codeborne.selenide.Selenide.screenshot("category-modal-mobile");
+      $("#categoryDialog a[href$='categoryId=CATS']").click();
+      $("#Catalog h2").shouldHave(text("Cats"));
+    } finally {
+      cdp.executeCdpCommand("Emulation.clearDeviceMetricsOverride", java.util.Map.of());
     }
   }
 
@@ -138,8 +193,12 @@ class ScreenTransitionIT {
     $(By.cssSelector("#Catalog")).shouldBe(text("Please confirm the information below and then press continue..."));
 
     // Submit order
+    $(By.id("responsibilityTitle")).shouldHave(text("반려동물은 평생 함께할 가족입니다."));
+    $(By.cssSelector("input.Button[value='Confirm']")).shouldBe(com.codeborne.selenide.Condition.disabled);
+    $(By.id("responsibilityAccepted")).sendKeys(org.openqa.selenium.Keys.SPACE);
+    $(By.id("responsibilityAccepted")).shouldBe(com.codeborne.selenide.Condition.selected);
     $(By.cssSelector("input.Button[value='Confirm']")).click();
-    $(By.cssSelector(".messages li")).shouldBe(text("Thank you, your order has been submitted."));
+    $(By.cssSelector("#Catalog")).shouldHave(text("Order #"));
     String orderId = extractOrderId($(By.cssSelector("#Catalog table tr")).text());
 
     // Show profile page
@@ -154,10 +213,89 @@ class ScreenTransitionIT {
     $(By.linkText(orderId)).click();
     assertThat(extractOrderId($(By.cssSelector("#Catalog table tr")).text())).isEqualTo(orderId);
 
+    // Refresh the GET receipt: the same order must still be displayed.
+    com.codeborne.selenide.Selenide.refresh();
+    assertThat(extractOrderId($(By.cssSelector("#Catalog table tr")).text())).isEqualTo(orderId);
+
+    // Purchased-product review: Korean input and HTML are rendered as text.
+    open("/catalog/viewProduct?productId=FI-FW-02");
+    $("#reviewRating").selectOptionByValue("5");
+    $("#reviewContent").setValue("책임 있게 함께해요 <script>window.reviewInjected=true</script>");
+    $("#reviewForm button[type='submit']").click();
+    $(".messages").shouldHave(text("리뷰가 저장되었습니다."));
+    $("#ReviewSection").shouldHave(text("책임 있게 함께해요 <script>"));
+    assertThat((Object) com.codeborne.selenide.Selenide.executeJavaScript("return window.reviewInjected")).isNull();
+    $("#reviewRating").selectOptionByValue("4");
+    $("#reviewContent").setValue("한글 리뷰 수정 확인");
+    $("#reviewForm button[type='submit']").click();
+    $(".messages").shouldHave(text("리뷰가 저장되었습니다."));
+    $("#reviewContent").shouldHave(value("한글 리뷰 수정 확인"));
+    $("form[action$='/review/delete'] button").click();
+    com.codeborne.selenide.Selenide.confirm();
+    $(".messages").shouldHave(text("리뷰가 삭제되었습니다."));
+
     // Sign out
     $(By.linkText("Sign Out")).click();
     $(By.id("WelcomeContent")).shouldBe(empty);
 
+  }
+
+  @Test
+  void testCancelPurchaseAndRecommendationIntake() {
+    open("/account");
+    $(By.name("username")).setValue("j2ee");
+    $(By.name("password")).setValue("j2ee");
+    $(By.name("signon")).click();
+    open("/order/list");
+    int ordersBefore = $$("#Content table tr").size();
+    open("/cart/addItem?workingItemId=EST-1");
+    $(By.linkText("Proceed to Checkout")).click();
+    $(By.name("newOrder")).click();
+    $("#responsibilityTitle").shouldHave(text("반려동물은 평생 함께할 가족입니다."));
+    // Cancellation must work with the required acknowledgement unchecked.
+    $("#purchaseConfirmation button[formnovalidate]").click();
+    $("#Cart").shouldHave(text("EST-1"));
+    open("/order/list");
+    assertThat($$("#Content table tr").size()).isEqualTo(ordersBefore);
+    open("/catalog");
+    $("#RecommendationEntry a").shouldHave(com.codeborne.selenide.Condition.href(baseUrl + "/recommendation")).click();
+    $("#currentPets").setValue("금붕어 1마리");
+    $("input[name='categoryId'][value='CATS']").click();
+    $("#Recommendation button[type='submit']").click();
+    $("#Recommendation").shouldHave(text("사전 답변을 받았어요"), text("금붕어 1마리"));
+    $("form[action$='/recommendation/chat/start'] button").shouldBe(com.codeborne.selenide.Condition.enabled);
+  }
+
+  @Test
+  void testResponsiveScreens() {
+    open("/catalog");
+    org.openqa.selenium.WebDriver driver = com.codeborne.selenide.WebDriverRunner.getWebDriver();
+    try {
+      for (int width : new int[] { 1440, 390 }) {
+        driver.manage().window().setSize(new org.openqa.selenium.Dimension(width, 900));
+        ((org.openqa.selenium.chromium.HasCdp) driver).executeCdpCommand("Emulation.setDeviceMetricsOverride",
+            java.util.Map.of("width", width, "height", 900, "deviceScaleFactor", 1, "mobile", width < 600));
+        for (String path : new String[] { "/catalog", "/catalog/viewCategory?categoryId=CATS",
+            "/catalog/viewProduct?productId=FL-DLH-02", "/cart", "/account", "/account/new" }) {
+          open(path);
+          $("#Content").shouldBe(com.codeborne.selenide.Condition.visible);
+          if (path.contains("FL-DLH-02")) {
+            $(".pet-detail").shouldHave(text("동물 상세정보"));
+            $(".pet-detail__references").shouldBe(com.codeborne.selenide.Condition.visible);
+          }
+          Number overflow = com.codeborne.selenide.Selenide
+              .executeJavaScript("return document.documentElement.scrollWidth - window.innerWidth");
+          Number viewport = com.codeborne.selenide.Selenide.executeJavaScript("return window.innerWidth");
+          assertThat(viewport.intValue()).isEqualTo(width);
+          assertThat(overflow.intValue()).as("horizontal overflow at %s, width %s", path, width).isLessThanOrEqualTo(1);
+          com.codeborne.selenide.Selenide.screenshot("ui-" + width + "-" + path.replaceAll("[^a-zA-Z0-9]", "-"));
+        }
+      }
+    } finally {
+      ((org.openqa.selenium.chromium.HasCdp) driver).executeCdpCommand("Emulation.clearDeviceMetricsOverride",
+          java.util.Map.of());
+      driver.manage().window().setSize(new org.openqa.selenium.Dimension(1366, 900));
+    }
   }
 
   /**
@@ -219,7 +357,7 @@ class ScreenTransitionIT {
     $(By.name("username")).setValue(userId);
     $(By.name("password")).setValue("password");
     $(By.name("repeatedPassword")).setValue("password");
-    $(By.name("firstName")).setValue("Jon");
+    $(By.name("firstName")).setValue("지민");
     $(By.name("lastName")).setValue("MyBatis");
     $(By.name("email")).setValue("jon.mybatis@test.com");
     $(By.name("phone")).setValue("09012345678");
@@ -241,7 +379,7 @@ class ScreenTransitionIT {
     $(By.name("username")).setValue(userId);
     $(By.name("password")).setValue("password");
     $(By.name("signon")).click();
-    $(By.id("WelcomeContent")).shouldBe(text("Welcome Jon!"));
+    $(By.id("WelcomeContent")).shouldBe(text("Welcome 지민!"));
 
   }
 

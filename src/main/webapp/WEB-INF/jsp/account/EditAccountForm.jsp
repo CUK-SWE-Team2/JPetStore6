@@ -19,7 +19,7 @@
 
 <div id="Catalog">
     <form method="post" action="${pageContext.request.contextPath}/account/edit">
-        <input type="hidden" name="username" value="${account.username}" />
+        <input type="hidden" name="username" value="<c:out value='${account.username}' />" />
 
         <h3>User Information</h3>
 
