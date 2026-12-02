@@ -50,36 +50,6 @@ public class PetFact {
     this.valueOrigin = valueOrigin;
   }
 
-  private Integer careMinMinutes;
-
-  public Integer getCareMinMinutes() {
-    return careMinMinutes;
-  }
-
-  public void setCareMinMinutes(Integer careMinMinutes) {
-    this.careMinMinutes = careMinMinutes;
-  }
-
-  private Integer careMaxMinutes;
-
-  public Integer getCareMaxMinutes() {
-    return careMaxMinutes;
-  }
-
-  public void setCareMaxMinutes(Integer careMaxMinutes) {
-    this.careMaxMinutes = careMaxMinutes;
-  }
-
-  private String carePeriod;
-
-  public String getCarePeriod() {
-    return carePeriod;
-  }
-
-  public void setCarePeriod(String carePeriod) {
-    this.carePeriod = carePeriod;
-  }
-
   private long factId;
   private String factKey;
   private String factType;
@@ -90,9 +60,6 @@ public class PetFact {
   private String summaryText;
   private String statusNote;
   private LocalDateTime recordedAt;
-  private String rubricCode;
-  private Integer rubricVersion;
-  private String criteriaText;
   private List<SourceReference> sources = new ArrayList<>();
 
   public long getFactId() {
@@ -173,30 +140,6 @@ public class PetFact {
 
   public void setRecordedAt(LocalDateTime recordedAt) {
     this.recordedAt = recordedAt;
-  }
-
-  public String getRubricCode() {
-    return rubricCode;
-  }
-
-  public void setRubricCode(String rubricCode) {
-    this.rubricCode = rubricCode;
-  }
-
-  public Integer getRubricVersion() {
-    return rubricVersion;
-  }
-
-  public void setRubricVersion(Integer rubricVersion) {
-    this.rubricVersion = rubricVersion;
-  }
-
-  public String getCriteriaText() {
-    return criteriaText;
-  }
-
-  public void setCriteriaText(String criteriaText) {
-    this.criteriaText = criteriaText;
   }
 
   public List<SourceReference> getSources() {

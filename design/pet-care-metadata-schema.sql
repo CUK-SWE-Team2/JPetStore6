@@ -22,7 +22,3 @@ ALTER TABLE pet_fact ADD COLUMN IF NOT EXISTS evidence_status VARCHAR(12)
     CHECK (evidence_status IN ('VERIFIED', 'PARTIAL', 'UNVERIFIED', 'MISSING'));
 ALTER TABLE pet_fact ADD COLUMN IF NOT EXISTS value_origin VARCHAR(12)
     CHECK (value_origin IN ('SOURCE_FACT', 'TEAM_DERIVED', 'ESTIMATED'));
-ALTER TABLE pet_fact ADD COLUMN IF NOT EXISTS care_min_minutes INTEGER CHECK (care_min_minutes >= 0);
-ALTER TABLE pet_fact ADD COLUMN IF NOT EXISTS care_max_minutes INTEGER
-    CHECK (care_max_minutes >= 0 AND (care_min_minutes IS NULL OR care_max_minutes >= care_min_minutes));
-ALTER TABLE pet_fact ADD COLUMN IF NOT EXISTS care_period VARCHAR(4) CHECK (care_period IN ('DAY', 'WEEK'));

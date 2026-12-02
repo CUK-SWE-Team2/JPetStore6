@@ -20,7 +20,8 @@ import org.mybatis.jpetstore.domain.PetDetail;
 
 public interface PetDetailMapper {
 
-  boolean hasCareMetadata();
+  boolean hasEvidenceMetadata();
 
-  PetDetail getPetDetailByProductId(@Param("productId") String productId, @Param("careMetadata") boolean careMetadata);
+  PetDetail getPetDetailByProductId(@Param("productId") String productId,
+      @Param("evidenceMetadata") boolean evidenceMetadata);
 }

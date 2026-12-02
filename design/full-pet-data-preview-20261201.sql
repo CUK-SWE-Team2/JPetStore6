@@ -1,3 +1,19 @@
+--
+--    Copyright 2010-2026 the original author or authors.
+--
+--    Licensed under the Apache License, Version 2.0 (the "License");
+--    you may not use this file except in compliance with the License.
+--    You may obtain a copy of the License at
+--
+--       https://www.apache.org/licenses/LICENSE-2.0
+--
+--    Unless required by applicable law or agreed to in writing, software
+--    distributed under the License is distributed on an "AS IS" BASIS,
+--    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+--    See the License for the specific language governing permissions and
+--    limitations under the License.
+--
+
 -- PREVIEW ONLY. Apply after approval and backup. HSQLDB 2.7.4, JDBC transaction.
 -- Reviewed 2026-12-01. Existing constraints and column names retained.
 -- Preserve earlier fact revisions and original PRODUCT/ITEM rows.
@@ -118,11 +134,3 @@ SELECT f.fact_id,s.source_id FROM pet_fact f CROSS JOIN source_reference s
 WHERE f.product_id='K9-RT-02' AND f.fact_key='coat_care' AND f.revision_no=2 AND f.summary_text='털을 꾸준히 빗질한다. PDSA는 보통 주 1회 빗질을 권장한다.'
   AND s.original_url='https://www.pdsa.org.uk/pet-help-and-advice/looking-after-your-pet/puppies-dogs/large-dogs/labrador-retriever' AND s.revision_no=(SELECT MAX(sr.revision_no) FROM source_reference sr WHERE sr.original_url=s.original_url)
   AND NOT EXISTS (SELECT 1 FROM pet_fact_source x WHERE x.fact_id=f.fact_id AND x.source_id=s.source_id);
-
--- CARE_TIME_UNSUPPORTED. Scope is the existing 16-product catalog.
-UPDATE pet_fact
-SET status_note='정보 확인 중 · 직접 돌봄 활동의 전체 소요 시간 근거가 부족합니다.'
-WHERE fact_key='care_time' AND verification_status='UNKNOWN' AND evidence_status='MISSING'
-  AND status_note='정보 확인 중'
-  AND summary_text IS NULL AND care_min_minutes IS NULL AND care_max_minutes IS NULL
-  AND product_id IN ('AV-CB-01','AV-SB-02','FL-DLH-02','FL-DSH-01','K9-BD-01','K9-CW-01','K9-DL-01','K9-PO-02','K9-RT-01','K9-RT-02','FI-FW-01','FI-FW-02','FI-SW-01','FI-SW-02','RP-LI-02','RP-SN-01');

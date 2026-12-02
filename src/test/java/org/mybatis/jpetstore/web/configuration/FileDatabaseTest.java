@@ -126,8 +126,8 @@ class FileDatabaseTest {
       assertThat(details.getPetProfileByProductId("K9-BD-01"))
           .hasValueSatisfying(profile -> assertThat(profile.getProductId()).isEqualTo("K9-BD-01"));
       assertThat(bulldog.getProfile().getBreedName()).isEqualTo("Bulldog");
-      assertThat(bulldog.getFacts()).hasSize(4);
-      assertThat(bulldog.getFacts()).filteredOn(fact -> "UNKNOWN".equals(fact.getVerificationStatus())).hasSize(1);
+      assertThat(bulldog.getFacts()).hasSize(3);
+      assertThat(bulldog.getFacts()).noneMatch(fact -> "CARE_DIFFICULTY".equals(fact.getFactType()));
       assertThat(bulldog.getFacts()).filteredOn(fact -> "GROUP".equals(fact.getScopeLevel())).hasSize(1);
       PetFact caution = bulldog.getFacts().stream().filter(fact -> "breathing_heat".equals(fact.getFactKey()))
           .findFirst().orElseThrow();
@@ -163,7 +163,12 @@ class FileDatabaseTest {
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
       assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
           .containsExactlyInAnyOrder(1, 2, 3);
-      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(23);
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(18);
+      assertThat(jdbc.queryForList(
+          "SELECT fact_key FROM pet_fact WHERE fact_key = 'care_time' " + "OR fact_type = 'CARE_DIFFICULTY'",
+          String.class)).isEmpty();
+      assertThat(details.getPetDetailByProductId("K9-BD-01").orElseThrow().getFacts()).extracting(PetFact::getFactKey)
+          .contains("exercise").doesNotContain("care_time", "care_difficulty");
       ReviewService reviews = application.getBean(ReviewService.class);
       assertThat(reviews.countReviews("K9-BD-01")).isEqualTo(3);
       assertThat(reviews.getReviewByProductAndUser("K9-BD-01", "j2ee")).satisfies(review -> {

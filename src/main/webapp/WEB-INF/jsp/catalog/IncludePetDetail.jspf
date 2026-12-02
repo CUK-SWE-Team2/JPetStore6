@@ -41,12 +41,6 @@
                 </c:if>
                 <c:set var="petRows" value="${petDetailView.traits}" />
                 <%@ include file="IncludePetFactRows.jspf" %>
-                <c:if test="${not petDetailView.careTimePresent}">
-                    <tr><th scope="row">필요 돌봄 시간</th><td>정보 확인 중</td></tr>
-                </c:if>
-                <c:if test="${not petDetailView.difficultyPresent}">
-                    <tr><th scope="row">사육 난이도</th><td>정보 확인 중</td></tr>
-                </c:if>
             </tbody>
         </table>
         <c:if test="${not empty petDetailView.environment}">

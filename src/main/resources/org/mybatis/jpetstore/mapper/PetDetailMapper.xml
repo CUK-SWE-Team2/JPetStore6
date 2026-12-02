@@ -41,14 +41,8 @@
       <result property="summaryText" column="summary_text" />
       <result property="statusNote" column="status_note" />
       <result property="recordedAt" column="recorded_at" />
-      <result property="rubricCode" column="rubric_code" />
-      <result property="rubricVersion" column="rubric_version" />
-      <result property="criteriaText" column="criteria_text" />
       <result property="evidenceStatus" column="evidence_status" />
       <result property="valueOrigin" column="value_origin" />
-      <result property="careMinMinutes" column="care_min_minutes" />
-      <result property="careMaxMinutes" column="care_max_minutes" />
-      <result property="carePeriod" column="care_period" />
       <collection property="sources" ofType="SourceReference" notNullColumn="source_id">
         <id property="sourceId" column="source_id" />
         <result property="revisionNo" column="source_revision" />
@@ -62,11 +56,11 @@
     </collection>
   </resultMap>
 
-  <select id="hasCareMetadata" resultType="boolean">
-    SELECT COUNT(*) = 6 FROM INFORMATION_SCHEMA.COLUMNS
+  <select id="hasEvidenceMetadata" resultType="boolean">
+    SELECT COUNT(*) = 3 FROM INFORMATION_SCHEMA.COLUMNS
     WHERE TABLE_SCHEMA = 'PUBLIC' AND
       ((TABLE_NAME = 'PET_FACT' AND COLUMN_NAME IN
-        ('EVIDENCE_STATUS', 'VALUE_ORIGIN', 'CARE_MIN_MINUTES', 'CARE_MAX_MINUTES', 'CARE_PERIOD'))
+        ('EVIDENCE_STATUS', 'VALUE_ORIGIN'))
        OR (TABLE_NAME = 'SOURCE_REFERENCE' AND COLUMN_NAME = 'SOURCE_TYPE'))
   </select>
 
@@ -77,33 +71,31 @@
            f.fact_id, f.fact_key, f.fact_type, f.scope_level, f.scope_subject,
            f.revision_no AS fact_revision, f.verification_status, f.summary_text,
            f.status_note, f.recorded_at,
-           r.rubric_code, r.rubric_version, r.criteria_text,
            s.source_id, s.original_url, s.revision_no AS source_revision,
            s.institution_name, s.document_title, s.checked_on, s.reuse_terms,
            <choose>
-             <when test="careMetadata">
+             <when test="evidenceMetadata">
                COALESCE(f.evidence_status, CASE WHEN f.verification_status = 'VERIFIED' THEN 'VERIFIED'
                    WHEN f.verification_status = 'UNKNOWN' THEN 'MISSING' END) AS evidence_status,
-               f.value_origin, f.care_min_minutes, f.care_max_minutes, f.care_period, s.source_type
+               f.value_origin, s.source_type
              </when>
              <otherwise>
                CASE WHEN f.verification_status = 'VERIFIED' THEN 'VERIFIED'
                    WHEN f.verification_status = 'UNKNOWN' THEN 'MISSING' END AS evidence_status,
-               NULL AS value_origin, NULL AS care_min_minutes, NULL AS care_max_minutes,
-               NULL AS care_period, NULL AS source_type
+               NULL AS value_origin, NULL AS source_type
              </otherwise>
            </choose>
     FROM product p
     LEFT JOIN pet_profile pr ON pr.product_id = p.productid
     LEFT JOIN pet_fact f ON f.product_id = pr.product_id
+          AND f.fact_key &lt;&gt; 'care_time'
+          AND f.fact_type &lt;&gt; 'CARE_DIFFICULTY'
         AND NOT EXISTS (
             SELECT 1 FROM pet_fact newer
             WHERE newer.product_id = f.product_id
               AND newer.fact_key = f.fact_key
               AND newer.revision_no &gt; f.revision_no
         )
-    LEFT JOIN pet_difficulty_rubric r
-        ON r.rubric_code = f.rubric_code AND r.rubric_version = f.rubric_version
     LEFT JOIN pet_fact_source fs ON fs.fact_id = f.fact_id
     LEFT JOIN source_reference s ON s.source_id = fs.source_id
     WHERE p.productid = #{productId}
