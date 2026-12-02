@@ -223,6 +223,19 @@ class RecommendationChatServiceTest {
   }
 
   @Test
+  void linkedOrOversizedQuestionIsRetriedAndSecondValidQuestionWins() {
+    when(claude.callTool(anyString(), any(), any())).thenReturn(json(ask("자세한 건 www.example.com 보세요")),
+        json(ask("정상 질문")));
+
+    assertThat(service.start(intake).getQuestionCount()).isEqualTo(1);
+
+    when(claude.callTool(anyString(), any(), any()))
+        .thenReturn(json(ask("q".repeat(RecommendationChatService.MAX_QUESTION_CHARS + 1))));
+
+    assertThatThrownBy(() -> service.start(intake)).isInstanceOf(ClaudeException.class);
+  }
+
+  @Test
   void askAfterMaximumQuestionsIsRejected() {
     AtomicInteger calls = new AtomicInteger();
     when(claude.callTool(anyString(), any(), any())).thenAnswer(invocation -> {
