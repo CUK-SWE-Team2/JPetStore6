@@ -27,6 +27,7 @@
           href="${pageContext.request.contextPath}/css/jpetstore.css"
           type="text/css"
           media="screen" />
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/store-theme.css" />
 
     <meta name="generator"
           content="HTML Tidy for Linux/x86 (vers 1st November 2002), see www.w3.org" />
@@ -34,6 +35,7 @@
     <title>JPetStore Demo</title>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="${pageContext.request.contextPath}/js/store-ui.js" defer></script>
     <meta http-equiv="Cache-Control" content="max-age=0" />
     <meta http-equiv="Cache-Control" content="no-cache" />
     <meta http-equiv="expires" content="0" />
@@ -42,13 +44,14 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#Content">Skip to content · 본문 바로가기</a>
 
     <div id="Header">
 
         <div id="Logo">
             <div id="LogoContent">
                 <a href="${pageContext.request.contextPath}/catalog">
-                    <img src="${pageContext.request.contextPath}/images/logo-topbar.gif" />
+                    <span class="brand-mark" aria-hidden="true">JP</span><span>JPetStore<span class="brand-caption">함께하는 삶의 시작</span></span>
                 </a>
             </div>
         </div>
@@ -56,10 +59,11 @@
         <div id="Menu">
             <div id="MenuContent">
 
-                <a href="${pageContext.request.contextPath}/cart">
+                <a href="${pageContext.request.contextPath}/cart" aria-label="Shopping Cart · 장바구니">
                     <img align="middle"
                          name="img_cart"
                          src="${pageContext.request.contextPath}/images/cart.gif" />
+                    <span>Cart</span>
                 </a>
 
                 <img align="middle"
@@ -96,6 +100,8 @@
 
                     <input type="text"
                            name="keyword"
+                           aria-label="Search pets · 반려동물 검색"
+                           placeholder="어떤 가족을 찾고 있나요?"
                            size="14" />
 
                     <input type="submit"
@@ -112,31 +118,31 @@
             <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=FISH">
-                <img src="${pageContext.request.contextPath}/images/sm_fish.gif" />
+                Fish <span lang="ko">물고기</span>
             </a>
 
             <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=DOGS">
-                <img src="${pageContext.request.contextPath}/images/sm_dogs.gif" />
+                Dogs <span lang="ko">강아지</span>
             </a>
 
             <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=REPTILES">
-                <img src="${pageContext.request.contextPath}/images/sm_reptiles.gif" />
+                Reptiles <span lang="ko">파충류</span>
             </a>
 
             <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=CATS">
-                <img src="${pageContext.request.contextPath}/images/sm_cats.gif" />
+                Cats <span lang="ko">고양이</span>
             </a>
 
             <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=BIRDS">
-                <img src="${pageContext.request.contextPath}/images/sm_birds.gif" />
+                Birds <span lang="ko">새</span>
             </a>
 
         </div>
@@ -146,7 +152,7 @@
     <div id="Content">
 
         <c:if test="${not empty message}">
-            <ul class="messages">
+            <ul class="messages" role="status">
                 <li><c:out value="${message}"/></li>
             </ul>
         </c:if>

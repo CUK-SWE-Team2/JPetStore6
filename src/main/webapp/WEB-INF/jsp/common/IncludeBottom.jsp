@@ -15,11 +15,12 @@
        limitations under the License.
 
 --%>
+<%@ page pageEncoding="UTF-8" %>
 </div>
 
 <div id="Footer">
 
-<div id="PoweredBy">&nbsp;<a href="http://www.mybatis.org">www.mybatis.org</a>
+<div id="PoweredBy">JPetStore · 작은 만남, 평생의 약속<br /><small>Built with <a href="https://www.mybatis.org">MyBatis</a></small>
 </div>
 
 <div id="Banner"><c:if test="${sessionScope.accountBean != null }">

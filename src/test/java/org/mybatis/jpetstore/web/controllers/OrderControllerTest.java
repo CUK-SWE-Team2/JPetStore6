@@ -32,7 +32,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mybatis.jpetstore.domain.Cart;
+import org.mybatis.jpetstore.domain.Item;
+import org.mybatis.jpetstore.domain.LineItem;
+import org.mybatis.jpetstore.domain.Order;
 import org.mybatis.jpetstore.service.OrderService;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
@@ -41,6 +45,115 @@ import org.springframework.ui.Model;
  */
 @ExtendWith(MockitoExtension.class)
 class OrderControllerTest {
+
+  private MockHttpSession checkoutSession() {
+    MockHttpSession session = new MockHttpSession();
+    org.mybatis.jpetstore.domain.Account account = new org.mybatis.jpetstore.domain.Account();
+    account.setUsername("j2ee");
+    session.setAttribute("accountBean", new AccountController.AccountSession(account, List.of(), true));
+    Order order = new Order();
+    order.setUsername("j2ee");
+    order.getLineItems().add(new LineItem());
+    session.setAttribute("order", order);
+    session.setAttribute("purchaseToken", "token");
+    session.setAttribute("cart", new Cart());
+    return session;
+  }
+
+  @Test
+  void confirmationRequiresAcknowledgementAndValidToken() {
+    MockHttpSession session = checkoutSession();
+    assertThat(orderController.newOrder(new Order(), false, true, false, "token", session, new ExtendedModelMap()))
+        .isEqualTo("order/ConfirmOrder");
+    assertThat(orderController.newOrder(new Order(), false, true, true, null, session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    assertThat(orderController.newOrder(new Order(), false, true, true, "stale", session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    verify(orderService, times(0)).insertOrder(any(Order.class));
+  }
+
+  @Test
+  void cancellationPreservesCartAndRejectsOldConfirmation() {
+    MockHttpSession session = checkoutSession();
+    Object cart = session.getAttribute("cart");
+    assertThat(orderController.cancelOrder("wrong", session, new ExtendedModelMap())).isEqualTo("common/Error");
+    assertThat(session.getAttribute("order")).isNotNull();
+    assertThat(orderController.cancelOrder("token", session, new ExtendedModelMap())).isEqualTo("redirect:/cart");
+    assertThat(session.getAttribute("cart")).isSameAs(cart);
+    assertThat(session.getAttribute("order")).isNull();
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    verify(orderService, times(0)).insertOrder(any(Order.class));
+  }
+
+  @Test
+  void completedOrderCannotBeSubmittedAgain() {
+    MockHttpSession session = checkoutSession();
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .startsWith("redirect:/order/view");
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    verify(orderService, times(1)).insertOrder(any(Order.class));
+  }
+
+  @Test
+  void failedTransactionKeepsDraftForRetry() {
+    MockHttpSession session = checkoutSession();
+    org.mockito.Mockito.doThrow(new IllegalStateException("database unavailable")).doNothing().when(orderService)
+        .insertOrder(any(Order.class));
+    org.assertj.core.api.Assertions
+        .assertThatThrownBy(
+            () -> orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(session.getAttribute("order")).isNotNull();
+    assertThat(session.getAttribute("purchaseToken")).isEqualTo("token");
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .startsWith("redirect:/order/view");
+  }
+
+  @Test
+  void emptyCartOrMissingDraftCannotCreateOrder() {
+    MockHttpSession session = checkoutSession();
+    assertThat(orderController.newOrderForm(session, new ExtendedModelMap())).isEqualTo("common/Error");
+    session.removeAttribute("order");
+    assertThat(orderController.newOrder(new Order(), false, false, false, null, session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    verify(orderService, times(0)).insertOrder(any(Order.class));
+  }
+
+  @Test
+  void concurrentConfirmationsInsertOnlyOnce() throws Exception {
+    MockHttpSession session = checkoutSession();
+    java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+    java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.Callable<String> confirm = () -> {
+      start.await();
+      return orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap());
+    };
+    try {
+      java.util.concurrent.Future<String> first = executor.submit(confirm);
+      java.util.concurrent.Future<String> second = executor.submit(confirm);
+      start.countDown();
+      assertThat(List.of(first.get(5, java.util.concurrent.TimeUnit.SECONDS),
+          second.get(5, java.util.concurrent.TimeUnit.SECONDS)))
+              .containsExactlyInAnyOrder("redirect:/order/view?orderId=0", "common/Error");
+      verify(orderService, times(1)).insertOrder(any(Order.class));
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
+  @Test
+  void confirmationRejectsUnauthenticatedOrDifferentOwner() {
+    MockHttpSession session = checkoutSession();
+    ((Order) session.getAttribute("order")).setUsername("someoneElse");
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .isEqualTo("common/Error");
+    session.removeAttribute("accountBean");
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, new ExtendedModelMap()))
+        .isEqualTo("redirect:/account");
+    verify(orderService, times(0)).insertOrder(any(Order.class));
+  }
 
   /** The order service. */
   @Mock
@@ -102,6 +215,10 @@ class OrderControllerTest {
     when(session.getAttribute("accountBean")).thenReturn(accountSession);
 
     Cart cart = new Cart();
+    Item item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(java.math.BigDecimal.TEN);
+    cart.addItem(item, true);
     when(session.getAttribute("cart")).thenReturn(cart);
 
     String view = orderController.newOrderForm(session, model);
@@ -143,7 +260,7 @@ class OrderControllerTest {
     // The @ModelAttribute Order is therefore all-null. The controller must use
     // the session order (which has the full billing address) and must NOT
     // overwrite it with the null-filled model attribute.
-    HttpSession session = mock(HttpSession.class);
+    HttpSession session = checkoutSession();
     Model model = new ExtendedModelMap();
 
     org.mybatis.jpetstore.domain.Order sessionOrder = new org.mybatis.jpetstore.domain.Order();
@@ -158,14 +275,17 @@ class OrderControllerTest {
     sessionOrder.setExpiryDate("12/03");
     sessionOrder.setCardType("Visa");
 
-    when(session.getAttribute("order")).thenReturn(sessionOrder);
+    sessionOrder.setUsername("j2ee");
+    sessionOrder.getLineItems().add(new LineItem());
+    session.setAttribute("order", sessionOrder);
 
     // Simulate ConfirmOrder POST: empty @ModelAttribute (all fields null), confirmed=true
     org.mybatis.jpetstore.domain.Order emptyOrder = new org.mybatis.jpetstore.domain.Order();
-    String view = orderController.newOrder(emptyOrder, false, true, session, model);
+    String view = orderController.newOrder(emptyOrder, false, true, true, "token", session, model);
 
-    assertThat(view).isEqualTo("order/ViewOrder");
-    assertThat(model.asMap()).containsEntry("message", "Thank you, your order has been submitted.");
+    assertThat(view).startsWith("redirect:/order/view?orderId=");
+    assertThat(session.getAttribute("order")).isNull();
+    assertThat(session.getAttribute("purchaseToken")).isNull();
 
     // Verify insertOrder was called exactly once
     verify(orderService, times(1)).insertOrder(any(org.mybatis.jpetstore.domain.Order.class));
@@ -185,7 +305,7 @@ class OrderControllerTest {
     // The controller must NOT overwrite the billing address stored in the session
     // with these null values, or the subsequent insertOrder will fail with a
     // NOT NULL constraint violation on BILLADDR1.
-    HttpSession session = mock(HttpSession.class);
+    HttpSession session = checkoutSession();
     Model model = new ExtendedModelMap();
 
     org.mybatis.jpetstore.domain.Order sessionOrder = new org.mybatis.jpetstore.domain.Order();
@@ -200,7 +320,9 @@ class OrderControllerTest {
     sessionOrder.setExpiryDate("12/03");
     sessionOrder.setCardType("Visa");
 
-    when(session.getAttribute("order")).thenReturn(sessionOrder);
+    sessionOrder.setUsername("j2ee");
+    sessionOrder.getLineItems().add(new LineItem());
+    session.setAttribute("order", sessionOrder);
 
     // Simulate ShippingForm POST: only shipping fields present, billing all null
     org.mybatis.jpetstore.domain.Order shippingFormOrder = new org.mybatis.jpetstore.domain.Order();
@@ -214,7 +336,7 @@ class OrderControllerTest {
     shippingFormOrder.setShipCountry("USA");
     // billing/payment fields left null (not submitted by ShippingForm)
 
-    String view = orderController.newOrder(shippingFormOrder, false, false, session, model);
+    String view = orderController.newOrder(shippingFormOrder, false, false, false, null, session, model);
 
     assertThat(view).isEqualTo("order/ConfirmOrder");
 

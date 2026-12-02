@@ -9,6 +9,7 @@
 *.releaseBackup
 *.properties
 .env
+/.deployment-private/
 .github/keys/
 /.jpetstore/
 jpetstore.properties*
@@ -19,3 +20,6 @@ jpetstore.backup*
 jpetstore.lck
 jpetstore.lobs*
 jpetstore.tmp/
+
+/deploy/resources.json
+/deploy/verification.json

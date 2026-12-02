@@ -1,0 +1,32 @@
+[Unit]
+Description=JPetStore demo on Tomcat 9
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/jpetstore.env
+
+[Service]
+Type=simple
+User=jpetstore
+Group=jpetstore
+Environment=JAVA_HOME=/opt/jpetstore/java
+Environment=CATALINA_HOME=/opt/jpetstore/tomcat
+Environment=CATALINA_BASE=/opt/jpetstore/tomcat
+Environment=JPETSTORE_DB_DIR=/var/lib/jpetstore/data
+Environment="JAVA_OPTS=-Xms256m -Xmx768m -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
+EnvironmentFile=/etc/jpetstore.env
+WorkingDirectory=/var/lib/jpetstore
+ExecStart=/opt/jpetstore/tomcat/bin/catalina.sh run
+KillSignal=SIGTERM
+TimeoutStopSec=90
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/jpetstore /opt/jpetstore/tomcat/logs /opt/jpetstore/tomcat/temp /opt/jpetstore/tomcat/work
+
+[Install]
+WantedBy=multi-user.target

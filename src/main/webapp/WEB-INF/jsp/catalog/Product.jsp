@@ -28,7 +28,7 @@
 
     <h2><c:out value="${product.name}"/></h2>
 
-    <table>
+    <table class="catalog-list" aria-label="Available items">
         <tr>
             <th>Item ID</th>
             <th>Product ID</th>
@@ -85,14 +85,7 @@
 <!-- 구매자 리뷰 -->
 <!-- ======================================= -->
 
-<div id="ReviewSection"
-     style="clear:both;
-            margin:22px auto 0;
-            padding:22px;
-            max-width:820px;
-            background:white;
-            border:1px solid #ddd;
-            text-align:left;">
+<div id="ReviewSection" lang="ko">
 
     <h2>구매자 리뷰</h2>
 
@@ -399,12 +392,11 @@
 
     <c:forEach var="review" items="${reviews}">
 
-        <div style="border-bottom:1px solid #ddd;
-                    padding:16px 0;">
+        <div class="review-card">
 
             <div>
                 <strong>
-                    <c:out value="${review.username}"/>
+                    <c:out value="${review.displayUsername}"/>
                 </strong>
 
                 &nbsp; | &nbsp;

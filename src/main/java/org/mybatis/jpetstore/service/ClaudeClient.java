@@ -49,6 +49,7 @@ public class ClaudeClient {
   }
 
   static final String DEFAULT_MODEL = "claude-haiku-5-5";
+  static final int MAX_TOKENS = 4096;
   static final String DEFAULT_URL = "https://api.anthropic.com/v1/messages";
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -84,7 +85,8 @@ public class ClaudeClient {
     }
     ObjectNode body = MAPPER.createObjectNode();
     body.put("model", model);
-    body.put("max_tokens", 1024);
+    // 모델의 내부 추론(thinking) 토큰도 이 한도에 포함된다. 1024로는 추천 단계에서 추론이 끝나기 전에 잘려 도구 호출이 사라졌다
+    body.put("max_tokens", MAX_TOKENS);
     body.put("system", system + "\n\n반드시 '" + tool.get("name").asText() + "' 도구를 호출해서만 답하세요. 일반 텍스트로 답하지 마세요.");
     ArrayNode array = body.putArray("messages");
     for (ChatMessage message : messages) {

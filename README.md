@@ -90,6 +90,16 @@ For manual verification, set `JPETSTORE_DB_DIR` to a separate test directory bef
 starting Tomcat. Use that same directory for the restart check and restore your
 development setting afterward.
 
+### Demo reviews
+
+Migration version 3 automatically loads two sample reviews for each of the
+16 catalog products from `demo-review-seed.sql`, which ships inside the WAR.
+It runs once on new and existing databases, refreshes the earlier samples,
+and preserves reviews from regular accounts. The fictional review scenarios
+use animal references listed in the seed file. The demo authors have no login
+credentials or purchase history. Regular review submissions still require a
+purchase.
+
 ## Run on Docker
 ```
 docker build . -t jpetstore
@@ -110,3 +120,57 @@ databases, and the persistence tests use JUnit temporary directories.
 ```
 $ ./mvnw clean verify -P tomcat9
 ```
+
+## UI and responsible purchase walkthrough (Java 21 / Windows)
+
+The shared theme is in `src/main/webapp/css/store-theme.css`; progressive form
+enhancements are in `src/main/webapp/js/store-ui.js`. Existing URLs, form names,
+review controls, recommendation CSRF tokens and pet detail sources are retained.
+
+Use a separate local database to keep existing demo data intact:
+
+```powershell
+cd C:\Users\proce\IdeaProjects\jpetstore-6
+$env:JPETSTORE_DB_DIR = Join-Path $PWD 'build\ui-demo-data'
+.\mvnw.cmd package
+.\mvnw.cmd cargo:run -P tomcat9
+```
+
+Open <http://localhost:8080/jpetstore/catalog>. Sign in with the sample account
+`j2ee` / `j2ee`. Stop the local server with Ctrl+C before running integration tests.
+Only use fake card data in this demonstration application.
+
+1. Browse a category or search for `fish`. For pet details and linked sources,
+   open `/catalog/viewProduct?productId=FL-DLH-02` (Persian).
+2. Add an item to the cart, select **Proceed to Checkout**, then **Continue**.
+   Optionally select a different shipping address to exercise that form too.
+3. The final confirmation includes the Korean lifetime care guide. **Confirm**
+   becomes available after acknowledgement. With JavaScript disabled, HTML
+   validation and the server still require acknowledgement and a valid token.
+4. Select **취소하고 장바구니로** with the checkbox unchecked: no order is inserted,
+   and the cart remains. Re-enter checkout to start a fresh draft.
+5. Acknowledge and confirm: one order is inserted, the cart is cleared, and the
+   browser redirects to `/order/view?orderId=...`. Refreshing the receipt or
+   resubmitting the consumed token cannot insert that draft again.
+6. On the purchased product page, create, edit and delete a review. Rating,
+   experience-based criteria and category criteria retain their existing rules.
+7. Open `/recommendation`, enter current pets and choose a category. Submit the
+   intake and start the AI chat. The existing Claude environment configuration
+   is still required for live AI responses; tests use mocked responses.
+8. Inspect at desktop and mobile widths (390px), and use Tab / Shift+Tab / Space
+   to check focus and the acknowledgement checkbox.
+
+```powershell
+.\mvnw.cmd verify -P tomcat9
+```
+
+`verify` runs unit tests, builds `target/jpetstore.war`, and starts/stops a local
+Tomcat for Chrome integration tests using an isolated temporary database. Reports
+are in `target/surefire-reports` and `target/failsafe-reports`; desktop/mobile
+screenshots are in `build/reports/tests/ui-*.png`. Chrome must be installed.
+No AWS resources are used by this workflow.
+
+Purchase validation uses a confirmation token bound to the session's draft and
+serializes confirmation/cancellation within that session on the single Tomcat
+instance. Tokens are removed only after successful order insertion or cancellation.
+No purchase statistics or unverified lifespan numbers are introduced.
