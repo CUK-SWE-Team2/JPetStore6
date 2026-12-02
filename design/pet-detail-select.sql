@@ -22,20 +22,19 @@ SELECT p.productid AS product_id,
        f.fact_id, f.fact_key, f.fact_type, f.scope_level, f.scope_subject,
        f.revision_no AS fact_revision, f.verification_status, f.summary_text,
        f.status_note, f.recorded_at,
-       r.rubric_code, r.rubric_version, r.criteria_text,
        s.source_id, s.original_url, s.revision_no AS source_revision,
        s.institution_name, s.document_title, s.checked_on, s.reuse_terms
 FROM product p
 LEFT JOIN pet_profile pr ON pr.product_id = p.productid
 LEFT JOIN pet_fact f ON f.product_id = pr.product_id
+    AND f.fact_key <> 'care_time'
+    AND f.fact_type <> 'CARE_DIFFICULTY'
     AND NOT EXISTS (
         SELECT 1 FROM pet_fact newer
         WHERE newer.product_id = f.product_id
           AND newer.fact_key = f.fact_key
           AND newer.revision_no > f.revision_no
     )
-LEFT JOIN pet_difficulty_rubric r
-    ON r.rubric_code = f.rubric_code AND r.rubric_version = f.rubric_version
 LEFT JOIN pet_fact_source fs ON fs.fact_id = f.fact_id
 LEFT JOIN source_reference s ON s.source_id = fs.source_id
 WHERE p.productid = ?

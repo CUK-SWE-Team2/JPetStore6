@@ -114,6 +114,8 @@
         </div>
 
         <div id="QuickLinks">
+            <a href="${pageContext.request.contextPath}/catalog/viewAllItems">All</a>
+            <img src="${pageContext.request.contextPath}/images/separator.gif" />
 
             <a href="${pageContext.request.contextPath}/catalog/viewCategory?categoryId=FISH">
                 Fish <span lang="ko">물고기</span>

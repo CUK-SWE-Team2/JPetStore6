@@ -45,7 +45,8 @@ public class PetDetailService {
     if (productId == null || productId.trim().isEmpty() || productId.length() > 10) {
       return Optional.empty();
     }
-    return Optional.ofNullable(petDetailMapper.getPetDetailByProductId(productId, petDetailMapper.hasCareMetadata()));
+    return Optional
+        .ofNullable(petDetailMapper.getPetDetailByProductId(productId, petDetailMapper.hasEvidenceMetadata()));
   }
 
   public Optional<PetProfile> getPetProfileByProductId(String productId) {

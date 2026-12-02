@@ -63,14 +63,6 @@ public class PetDetailView {
             || "LIFESPAN".equals(fact.getFactType()));
   }
 
-  public boolean isCareTimePresent() {
-    return traits.stream().anyMatch(fact -> "care_time".equals(fact.getFactKey()));
-  }
-
-  public boolean isDifficultyPresent() {
-    return traits.stream().anyMatch(fact -> "CARE_DIFFICULTY".equals(fact.getFactType()));
-  }
-
   private List<PetFact> group(PetFact fact) {
     String key = fact.getFactKey();
     if ("breed_intro".equals(key)) {

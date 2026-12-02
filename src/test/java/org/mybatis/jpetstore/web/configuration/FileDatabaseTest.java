@@ -56,6 +56,31 @@ class FileDatabaseTest {
   Path databaseDirectory;
 
   @Test
+  void createsReviewSchemaInALegacyDatabaseBeforeSeeding() throws Exception {
+    FileDatabase database = new FileDatabase(databaseDirectory.toString());
+    ResourceDatabasePopulator catalog = new ResourceDatabasePopulator(
+        new ClassPathResource("database/jpetstore-hsqldb-schema.sql"),
+        new ClassPathResource("database/jpetstore-hsqldb-dataload.sql"));
+    catalog.execute(database);
+    JdbcTemplate jdbc = new JdbcTemplate(database);
+    jdbc.execute("DROP TABLE review_evaluation");
+    jdbc.execute("DROP TABLE product_review");
+    jdbc.execute("CREATE TABLE JPETSTORE_BOOTSTRAP (VERSION INT NOT NULL PRIMARY KEY)");
+    jdbc.update("UPDATE product SET DESCN = 'Legacy catalog' WHERE productid = 'K9-BD-01'");
+    database.shutdown();
+
+    for (int restart = 0; restart < 2; restart++) {
+      try (FileSystemXmlApplicationContext application = openApplication()) {
+        assertThat(application.getBean(CatalogService.class).getProduct("K9-BD-01").getDescription())
+            .isEqualTo("Legacy catalog");
+        assertThat(application.getBean(ReviewService.class).countReviews("K9-BD-01")).isEqualTo(2);
+        JdbcTemplate migrated = new JdbcTemplate(application.getBean(DataSource.class));
+        assertThat(migrated.queryForObject("SELECT COUNT(*) FROM review_evaluation", Integer.class)).isPositive();
+      }
+    }
+  }
+
+  @Test
   void bootstrapsOnceAndPreservesDataAcrossContexts() {
     Order order = new Order();
     try (FileSystemXmlApplicationContext application = openApplication()) {
@@ -132,8 +157,8 @@ class FileDatabaseTest {
       assertThat(details.getPetProfileByProductId("K9-BD-01"))
           .hasValueSatisfying(profile -> assertThat(profile.getProductId()).isEqualTo("K9-BD-01"));
       assertThat(bulldog.getProfile().getBreedName()).isEqualTo("Bulldog");
-      assertThat(bulldog.getFacts()).hasSize(4);
-      assertThat(bulldog.getFacts()).filteredOn(fact -> "UNKNOWN".equals(fact.getVerificationStatus())).hasSize(1);
+      assertThat(bulldog.getFacts()).hasSize(3);
+      assertThat(bulldog.getFacts()).noneMatch(fact -> "CARE_DIFFICULTY".equals(fact.getFactType()));
       assertThat(bulldog.getFacts()).filteredOn(fact -> "GROUP".equals(fact.getScopeLevel())).hasSize(1);
       PetFact caution = bulldog.getFacts().stream().filter(fact -> "breathing_heat".equals(fact.getFactKey()))
           .findFirst().orElseThrow();
@@ -169,7 +194,12 @@ class FileDatabaseTest {
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
       assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
           .containsExactlyInAnyOrder(1, 2, 3, 4);
-      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(23);
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(18);
+      assertThat(jdbc.queryForList(
+          "SELECT fact_key FROM pet_fact WHERE fact_key = 'care_time' " + "OR fact_type = 'CARE_DIFFICULTY'",
+          String.class)).isEmpty();
+      assertThat(details.getPetDetailByProductId("K9-BD-01").orElseThrow().getFacts()).extracting(PetFact::getFactKey)
+          .contains("exercise").doesNotContain("care_time", "care_difficulty");
       ReviewService reviews = application.getBean(ReviewService.class);
       assertThat(reviews.countReviews("K9-BD-01")).isEqualTo(3);
       assertThat(reviews.getReviewByProductAndUser("K9-BD-01", "j2ee")).satisfies(review -> {

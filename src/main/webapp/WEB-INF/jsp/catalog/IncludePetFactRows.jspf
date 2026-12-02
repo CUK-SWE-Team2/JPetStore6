@@ -30,30 +30,12 @@
             <c:when test="${fact.factType eq 'TEMPERAMENT'}">성격과 행동</c:when>
             <c:when test="${fact.factType eq 'ACTIVITY'}">활동량과 운동</c:when>
             <c:when test="${fact.factType eq 'LIFESPAN'}">수명</c:when>
-            <c:when test="${fact.factKey eq 'care_time'}">필요 돌봄 시간</c:when>
-            <c:when test="${fact.factType eq 'CARE_DIFFICULTY'}">사육 난이도</c:when>
             <c:otherwise>돌봄 특성</c:otherwise>
         </c:choose></th>
         <td>
             <c:out value="${fact.displaySummary}" />
-            <c:if test="${fact.factKey eq 'care_time' and not empty fact.carePeriod
-                and (not empty fact.careMinMinutes or not empty fact.careMaxMinutes)}">
-                <small class="pet-detail__scope">
-                    <c:choose>
-                        <c:when test="${empty fact.careMinMinutes}">최대 <c:out value="${fact.careMaxMinutes}" /></c:when>
-                        <c:when test="${empty fact.careMaxMinutes}">최소 <c:out value="${fact.careMinMinutes}" /></c:when>
-                        <c:when test="${fact.careMinMinutes eq fact.careMaxMinutes}"><c:out value="${fact.careMinMinutes}" /></c:when>
-                        <c:otherwise><c:out value="${fact.careMinMinutes}" />–<c:out value="${fact.careMaxMinutes}" /></c:otherwise>
-                    </c:choose>
-                    분/<c:out value="${fact.carePeriod eq 'WEEK' ? '주' : '일'}" />
-                </small>
-            </c:if>
             <c:if test="${fact.webSearchOnly}"><small class="pet-detail__web-label">(AI가 찾은 정보입니다.)</small></c:if>
             <c:if test="${fact.evidenceStatus eq 'PARTIAL'}"><small class="pet-detail__web-label">일부만 확인됨</small></c:if>
-            <c:if test="${fact.valueOrigin eq 'TEAM_DERIVED'}">
-                <small class="pet-detail__scope">팀 자체 평가 기준에 따른 분류</small>
-                <details><summary>평가 기준</summary><c:out value="${fact.criteriaText}" /></details>
-            </c:if>
             <%@ include file="IncludePetFactScope.jspf" %>
         </td>
     </tr>

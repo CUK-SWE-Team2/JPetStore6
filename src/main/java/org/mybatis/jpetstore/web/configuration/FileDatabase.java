@@ -54,6 +54,9 @@ public class FileDatabase extends SimpleDriverDataSource {
           initializeCatalog(connection);
         }
         migratePetDetails(connection);
+        // Existing catalogs can predate review tables. DDL is safe to rerun before the seed.
+        new ResourceDatabasePopulator(new ClassPathResource("database/review-schema-migration.sql"))
+            .populate(connection);
         // Version 3 also refreshes sample reviews in databases that ran the smaller version 2 seed.
         if (!hasMigration(connection, 3)) {
           applySeed(connection, "database/demo-review-seed.sql", 3);
