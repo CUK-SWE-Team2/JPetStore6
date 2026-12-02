@@ -95,7 +95,13 @@ public class ClaudeClient {
     body.putArray("tools").add(tool);
     // claude-sonnet-5-5(와 아마 더 새 모델)는 강제 tool_choice("tool"/"any")를 400으로 거부한다. "auto"와 시스템 프롬프트
     // 조합은 동작한다.
-    body.putObject("tool_choice").put("type", "auto");
+    // haiku는 강제를 받아들이므로 도구를 안 부르고 텍스트로 답하는 실패를 막는다
+    ObjectNode choice = body.putObject("tool_choice");
+    if (model.contains("haiku")) {
+      choice.put("type", "tool").put("name", tool.get("name").asText());
+    } else {
+      choice.put("type", "auto");
+    }
 
     HttpResponse<String> response;
     try {
@@ -123,11 +129,19 @@ public class ClaudeClient {
       throw new ClaudeException("AI 서버가 요청을 처리하지 못했습니다. (상태 " + response.statusCode() + ")");
     }
     try {
-      for (JsonNode block : MAPPER.readTree(response.body()).path("content")) {
+      JsonNode root = MAPPER.readTree(response.body());
+      StringBuilder types = new StringBuilder();
+      for (JsonNode block : root.path("content")) {
         if ("tool_use".equals(block.path("type").asText())) {
           return block.path("input");
         }
+        types.append(block.path("type").asText()).append(' ');
       }
+      // 본문(회원 입력이 섞일 수 있음)은 남기지 않고 원인 구분에 필요한 값만 남긴다
+      java.util.logging.Logger.getLogger(ClaudeClient.class.getName())
+          .warning("Claude no tool_use: model=" + model + " stop_reason=" + root.path("stop_reason").asText("?")
+              + " blocks=[" + types.toString().trim() + "] output_tokens="
+              + root.path("usage").path("output_tokens").asText("?"));
     } catch (IOException e) {
       // 아래의 일반 메시지로 넘어간다
     }
