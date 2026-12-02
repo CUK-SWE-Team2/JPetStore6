@@ -118,6 +118,35 @@ td .Button { white-space: nowrap; }
 #ReviewSection label { display: inline-block; margin: .4rem 0; }
 #ReviewSection > .review-card { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
 #ReviewSection > .review-card:last-child { border-bottom: 0; }
+#ReviewSection .review-card {
+  text-align: left;
+  letter-spacing: normal;
+  word-spacing: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+#ReviewSection .review-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem 1rem;
+}
+#ReviewSection .review-card__meta > * { min-width: 0; }
+#ReviewSection .review-card__rating { white-space: nowrap; }
+#ReviewSection .review-card__meta small { color: var(--muted); }
+#ReviewSection .review-card__evaluations {
+  margin: .75rem 0 0;
+  padding: 0 0 0 1.25rem;
+  list-style-position: outside;
+}
+#ReviewSection .review-card__evaluations li + li { margin-top: .35rem; }
+#ReviewSection .review-card__content {
+  margin: .75rem 0 0;
+  padding: 0;
+  text-indent: 0;
+  white-space: pre-line;
+}
 #Recommendation { max-width: 800px; margin: 0 auto; }
 #Recommendation fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; }
 #Recommendation legend { padding: 0 .5rem; color: var(--green); }
