@@ -488,7 +488,4 @@
 })();
 </script>
 
-<!-- 리뷰 카드 아래의 여백을 흰색 콘텐츠 영역 안에 유지하여 푸터와 연결 -->
-<div style="clear:both; height:18px; background:#fff;"></div>
-
 <%@ include file="../common/IncludeBottom.jsp"%>

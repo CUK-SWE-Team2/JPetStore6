@@ -66,6 +66,26 @@ button:disabled, input[type="submit"]:disabled { opacity: .6; cursor: wait; }
 #MenuContent { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; }
 #MenuContent > img, #QuickLinks > img { display: none; }
 #MenuContent a img { width: 22px; height: 20px; object-fit: contain; }
+#Menu a.nav-signup {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: .35rem .8rem;
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+#Menu a.nav-signup:hover {
+  border-color: #174c35;
+  background: #174c35;
+  color: white;
+  text-decoration: none;
+}
+#Menu a.nav-signup:focus-visible { outline: 3px solid #956117; outline-offset: 3px; }
 #Search { grid-column: 3; grid-row: 1; }
 #Search form { display: flex; gap: .5rem; }
 #Search input[name="keyword"] { width: 230px; background: var(--cream); color: var(--ink); }
@@ -204,9 +224,11 @@ body.category-modal-open { overflow: hidden; }
   #SidebarContent { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 600px) {
-  #Header { padding: 1rem; }
+  #Header { padding: 1rem; grid-template-columns: minmax(0, 1fr); }
+  #Menu { justify-self: start; }
+  #Search { grid-column: 1; grid-row: auto; }
   #LogoContent a { font-size: 1.15rem; }
-  #MenuContent { gap: .65rem; font-size: .85rem; }
+  #MenuContent { gap: .65rem; font-size: .85rem; justify-content: flex-start; }
   #MenuContent a img { display: none; }
   #QuickLinks { gap: .3rem .5rem; }
   #QuickLinks span { display: none; }
