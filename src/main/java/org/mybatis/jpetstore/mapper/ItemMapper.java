@@ -61,6 +61,8 @@ public interface ItemMapper {
    *
    * @return the item
    */
+  List<Item> getAllItemList();
+
   Item getItem(String itemId);
 
 }

@@ -139,6 +139,13 @@ public class CatalogController {
     return "catalog/Item";
   }
 
+  @GetMapping("/viewAllItems")
+  public String viewAllItems(Model model) {
+    List<Item> itemList = catalogService.getAllItemList();
+    model.addAttribute("itemList", itemList);
+    return "catalog/AllItems";
+  }
+
   private void addPetDetail(Product product, Model model) {
     petDetailService.getPetDetailByProductId(product.getProductId()).ifPresent(detail -> {
       model.addAttribute("petDetail", detail);
