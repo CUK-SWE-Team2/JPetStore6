@@ -64,6 +64,12 @@ class FileDatabaseTest {
       assertThat(catalog.getProduct("K9-BD-01").getName()).isEqualTo("Bulldog");
       Item item = catalog.getItem("EST-6");
       assertThat(item.getProduct().getProductId()).isEqualTo("K9-BD-01");
+      assertThat(item.getProduct().getDescription())
+          .contains("/images/catalog/english-bulldog.jpg", "Friendly dog from England")
+          .doesNotContain("/images/dog2.gif");
+      assertThat(catalog.getProduct("K9-DL-01").getDescription()).contains("/images/catalog/dalmatian.jpg");
+      assertThat(catalog.getProduct("K9-RT-02").getDescription()).contains("/images/catalog/labrador-retriever.jpg");
+      assertThat(catalog.getProduct("FI-FW-01").getDescription()).contains("/images/fish3.gif");
       Account account = application.getBean(AccountService.class).getAccount("j2ee");
       assertThat(account).isNotNull();
       OrderService orders = application.getBean(OrderService.class);
@@ -162,7 +168,7 @@ class FileDatabaseTest {
           });
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
       assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
-          .containsExactlyInAnyOrder(1, 2, 3);
+          .containsExactlyInAnyOrder(1, 2, 3, 4);
       assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(23);
       ReviewService reviews = application.getBean(ReviewService.class);
       assertThat(reviews.countReviews("K9-BD-01")).isEqualTo(3);
