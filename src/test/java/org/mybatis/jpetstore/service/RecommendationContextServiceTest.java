@@ -40,6 +40,8 @@ class RecommendationContextServiceTest {
   private CatalogService catalogService;
   @Mock
   private ReviewService reviewService;
+  @Mock
+  private PetDetailService petDetailService;
   @InjectMocks
   private RecommendationContextService service;
 
@@ -99,10 +101,12 @@ class RecommendationContextServiceTest {
     assertThat(context.getReviews()).containsOnlyKeys("R1", "R2", "R3");
     assertThat(context.getReviews().get("R1").getReviewId()).isEqualTo(987654L);
     assertThat(context.getReviews().get("R1").getProductId()).isEqualTo("K9BD");
-    assertThat(context.getReviews().get("R1").getLine()).isEqualTo("별점 5, 산책 부담=많음 | 산책이 많이 필요해요");
+    assertThat(context.getReviews().get("R1").getSentences()).containsExactly("산책이 많이 필요해요");
+    assertThat(context.getReviews().get("R1").getMetrics()).containsEntry("산책 부담", "많음");
+    assertThat(context.getReviews().get("R1").getRating()).isEqualTo(5);
     assertThat(context.getReviews().get("R3").getProductId()).isEqualTo("K9PO");
     assertThat(context.getText()).contains("고양이, 금붕어").contains("리뷰 2건, 평균 별점 4.0")
-        .contains("R1 별점 5, 산책 부담=많음 | 산책이 많이 필요해요").contains("R3 별점 4")
+        .contains("R1 별점 5, 산책 부담=많음\n    R1-1 산책이 많이 필요해요").contains("R3 별점 4")
         .doesNotContain("secretuser", "other", "third", "987654", "111222");
   }
 
@@ -124,5 +128,44 @@ class RecommendationContextServiceTest {
     assertThat(context.getReviews()).hasSize(RecommendationContextService.MAX_REVIEWS_PER_PRODUCT);
     assertThat(context.getText()).contains("가".repeat(RecommendationContextService.MAX_REVIEW_CHARS) + "…")
         .doesNotContain("가".repeat(RecommendationContextService.MAX_REVIEW_CHARS + 1)).contains("리뷰 15건");
+  }
+
+  @Test
+  void includesOnlyVerifiedFactsAndMarksProductOfficial() {
+    givenDogs(product("K9BD", "Bulldog", "a"), product("K9PO", "Poodle", "b"));
+    when(reviewService.countReviews(org.mockito.ArgumentMatchers.anyString())).thenReturn(0);
+    org.mybatis.jpetstore.domain.PetFact verified = new org.mybatis.jpetstore.domain.PetFact();
+    verified.setVerificationStatus("VERIFIED");
+    verified.setFactType("LIFESPAN");
+    verified.setSummaryText("10-12 years");
+    verified.setSources(List.of());
+    org.mybatis.jpetstore.domain.PetFact unknown = new org.mybatis.jpetstore.domain.PetFact();
+    unknown.setVerificationStatus("UNKNOWN");
+    unknown.setFactType("CARE_DIFFICULTY");
+    unknown.setSources(List.of());
+    when(petDetailService.getPetFactsByProductId("K9BD")).thenReturn(List.of(verified, unknown));
+    when(petDetailService.getPetFactsByProductId("K9PO")).thenReturn(List.of(unknown));
+
+    RecommendationContext context = service.build(new RecommendationIntake("j2ee", List.of(), "DOGS"));
+
+    assertThat(context.getOfficialProductIds()).containsExactly("K9BD");
+    assertThat(context.getText()).contains("LIFESPAN: 10-12 years").doesNotContain("CARE_DIFFICULTY");
+  }
+
+  @Test
+  void splitsReviewBodyIntoNumberedSentences() {
+    assertThat(RecommendationContextService.sentences("산책을 좋아해요. 털이 많이 빠져요! 괜찮나요? 네")).containsExactly("산책을 좋아해요.",
+        "털이 많이 빠져요!", "괜찮나요?", "네");
+    assertThat(RecommendationContextService.sentences("")).isEmpty();
+
+    givenDogs(product("K9BD", "Bulldog", "a"));
+    when(reviewService.countReviews("K9BD")).thenReturn(1);
+    when(reviewService.averageRating("K9BD")).thenReturn(4.0);
+    when(reviewService.getReviewsByProductId("K9BD", RecommendationContextService.MAX_REVIEWS_PER_PRODUCT))
+        .thenReturn(List.of(review(1, "u", 4, "산책을 좋아해요. 털이 많이 빠져요.")));
+
+    RecommendationContext context = service.build(new RecommendationIntake("j2ee", List.of(), "DOGS"));
+
+    assertThat(context.getText()).contains("    R1-1 산책을 좋아해요.\n").contains("    R1-2 털이 많이 빠져요.\n");
   }
 }

@@ -31,7 +31,16 @@
             <p><c:out value="${chat.result.summary}" /></p>
             <h3>내 답변과 맞은 점</h3>
             <h4>공식 자료 기반 상세정보</h4>
-            <p>확인 필요 (아직 등록된 자료가 없어요)</p>
+            <c:choose>
+                <c:when test="${empty chat.result.officialMatches}"><p>확인 필요 (아직 등록된 자료가 없어요)</p></c:when>
+                <c:otherwise>
+                    <ul>
+                        <c:forEach var="match" items="${chat.result.officialMatches}">
+                            <li>‘<c:out value="${match.answer}" />’ → <c:out value="${match.trait}" /></li>
+                        </c:forEach>
+                    </ul>
+                </c:otherwise>
+            </c:choose>
             <h4>상품 설명 기반</h4>
             <c:choose>
                 <c:when test="${empty chat.result.descriptionMatches}"><p>없음</p></c:when>
@@ -50,7 +59,14 @@
                     <ul>
                         <c:forEach var="match" items="${chat.result.reviewMatches}">
                             <li>‘<c:out value="${match.answer}" />’ → <c:out value="${match.trait}" />
-                                <c:forEach var="line" items="${match.reviewLines}"><blockquote><c:out value="${line}" /></blockquote></c:forEach>
+                                <c:forEach var="review" items="${match.reviews}">
+                                    <blockquote>
+                                        <p>별점 <c:out value="${review.rating}" />
+                                            <c:forEach var="metric" items="${review.metrics}"> · <c:choose><c:when test="${metric.highlighted}"><strong><c:out value="${metric.label}" />: <c:out value="${metric.value}" /></strong></c:when><c:otherwise><c:out value="${metric.label}" />: <c:out value="${metric.value}" /></c:otherwise></c:choose></c:forEach>
+                                        </p>
+                                        <p><c:forEach var="part" items="${review.parts}"><c:choose><c:when test="${part.highlighted}"><strong><c:out value="${part.text}" /></strong></c:when><c:otherwise><c:out value="${part.text}" /></c:otherwise></c:choose> </c:forEach></p>
+                                    </blockquote>
+                                </c:forEach>
                             </li>
                         </c:forEach>
                     </ul>
