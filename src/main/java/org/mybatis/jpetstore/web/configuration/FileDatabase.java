@@ -61,6 +61,9 @@ public class FileDatabase extends SimpleDriverDataSource {
         if (!hasMigration(connection, 3)) {
           applySeed(connection, "database/demo-review-seed.sql", 3);
         }
+        if (!hasMigration(connection, 4)) {
+          applySeed(connection, "database/catalog-photo-update.sql", 4);
+        }
       } catch (RuntimeException | SQLException failure) {
         try {
           shutdown(connection);

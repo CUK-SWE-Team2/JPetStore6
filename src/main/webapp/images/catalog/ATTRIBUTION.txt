@@ -1,0 +1,66 @@
+====
+       Copyright 2010-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+====
+
+JPetStore catalog photo credits
+
+The JPEGs in this directory are Wikimedia Commons thumbnails. They keep
+the licenses listed below.
+
+emperor-angelfish.jpg — Rickard Zerpe, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:Emperor_angelfish_(Pomacanthus_imperator).jpg
+https://creativecommons.org/licenses/by/2.0/
+
+tiger-shark.jpg — Albert kok, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Tiger_shark.jpg
+https://creativecommons.org/licenses/by-sa/3.0/
+
+goldfish.jpg — Souravgg8, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Goldfishorange.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+english-bulldog.jpg — Kaz, CC0
+https://commons.wikimedia.org/wiki/File:English_Bulldog_-Dog-220489-1280.jpg
+https://creativecommons.org/publicdomain/zero/1.0/
+
+standard-poodle.jpg — Warchild 13, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:White_Standard_Poodle.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+dalmatian.jpg — Vachekcz (as credited on the source page), Public domain
+https://commons.wikimedia.org/wiki/File:Dalmatin.jpeg
+
+golden-retriever.jpg — Mtlchung, CC0
+https://commons.wikimedia.org/wiki/File:Golden_Retriever_88.JPG
+https://creativecommons.org/publicdomain/zero/1.0/
+
+labrador-retriever.jpg — Franca, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:Labrador_Retriever_yellow_portrait.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+chihuahua.jpg — Niewiadomek, Public domain
+https://commons.wikimedia.org/wiki/File:Chihuahua_dog.jpg
+
+persian-cat.jpg — kitty.green66, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:A_white_persian_cat_(4985430014).jpg
+https://creativecommons.org/licenses/by-sa/2.0/
+
+blue-fronted-amazon.jpg — Josep, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:Blue-fronted_Amazon_(Amazona_aestiva)-5.jpg
+https://creativecommons.org/licenses/by-sa/2.0/
+
+zebra-finch.jpg — Aidan Gribble, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Zebra_finch_(Taeniopygia_guttata).jpg
+https://creativecommons.org/licenses/by-sa/4.0/
