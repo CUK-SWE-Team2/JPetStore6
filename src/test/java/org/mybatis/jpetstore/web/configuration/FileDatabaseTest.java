@@ -56,6 +56,31 @@ class FileDatabaseTest {
   Path databaseDirectory;
 
   @Test
+  void createsReviewSchemaInALegacyDatabaseBeforeSeeding() throws Exception {
+    FileDatabase database = new FileDatabase(databaseDirectory.toString());
+    ResourceDatabasePopulator catalog = new ResourceDatabasePopulator(
+        new ClassPathResource("database/jpetstore-hsqldb-schema.sql"),
+        new ClassPathResource("database/jpetstore-hsqldb-dataload.sql"));
+    catalog.execute(database);
+    JdbcTemplate jdbc = new JdbcTemplate(database);
+    jdbc.execute("DROP TABLE review_evaluation");
+    jdbc.execute("DROP TABLE product_review");
+    jdbc.execute("CREATE TABLE JPETSTORE_BOOTSTRAP (VERSION INT NOT NULL PRIMARY KEY)");
+    jdbc.update("UPDATE product SET DESCN = 'Legacy catalog' WHERE productid = 'K9-BD-01'");
+    database.shutdown();
+
+    for (int restart = 0; restart < 2; restart++) {
+      try (FileSystemXmlApplicationContext application = openApplication()) {
+        assertThat(application.getBean(CatalogService.class).getProduct("K9-BD-01").getDescription())
+            .isEqualTo("Legacy catalog");
+        assertThat(application.getBean(ReviewService.class).countReviews("K9-BD-01")).isEqualTo(2);
+        JdbcTemplate migrated = new JdbcTemplate(application.getBean(DataSource.class));
+        assertThat(migrated.queryForObject("SELECT COUNT(*) FROM review_evaluation", Integer.class)).isPositive();
+      }
+    }
+  }
+
+  @Test
   void bootstrapsOnceAndPreservesDataAcrossContexts() {
     Order order = new Order();
     try (FileSystemXmlApplicationContext application = openApplication()) {
