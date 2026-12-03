@@ -21,6 +21,9 @@
     <section class="pet-detail pet-detail__references" lang="ko" aria-labelledby="pet-references-title">
         <h2 id="pet-references-title">자료 출처 및 저작권 안내</h2>
         <p>기관의 자료를 근거로 요약했습니다. 자료를 인용하거나 연결하는 것이 해당 기관의 프로젝트 보증을 뜻하지는 않습니다.</p>
+        <c:if test="${not empty petDetailView.aiPurchaseQuestions}">
+            <p>‘AI 생성 참고 정보(공식 검증되지 않음)’에 표시한 구매 전 확인 질문은 AI를 활용해 작성했습니다.</p>
+        </c:if>
         <ul>
             <c:forEach var="source" items="${petDetailView.sources}">
                 <li>

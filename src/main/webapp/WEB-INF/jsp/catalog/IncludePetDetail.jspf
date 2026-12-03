@@ -20,7 +20,6 @@
     <section class="pet-detail" lang="ko" aria-labelledby="pet-detail-title">
         <h2 id="pet-detail-title">동물 상세정보</h2>
         <h3><c:out value="${empty petDetail.profile.breedName ? product.name : petDetail.profile.breedName}" /></h3>
-        <c:if test="${petDetailView.identityPending}"><p>종 또는 품종을 확인 중입니다. 동물군 정보만 참고하세요.</p></c:if>
         <c:if test="${not empty petDetailView.introduction}">
             <section>
                 <h3>품종 또는 종 소개</h3>
@@ -33,11 +32,16 @@
             <caption>기본 특성</caption>
             <tbody>
                 <tr><th scope="row">동물군</th><td><c:out value="${petDetail.profile.animalGroup}" /></td></tr>
-                <c:if test="${not empty petDetail.profile.breedName}">
-                    <tr><th scope="row">품종</th><td><c:out value="${petDetail.profile.breedName}" /></td></tr>
+                <c:if test="${petDetailView.catalogActivity or not empty petDetail.profile.breedName}">
+                    <tr><th scope="row">품종</th><td><c:out value="${petDetail.profile.breedName}" default="—" /></td></tr>
                 </c:if>
-                <c:if test="${not empty petDetail.profile.speciesScientificName}">
-                    <tr><th scope="row">학명</th><td><i><c:out value="${petDetail.profile.speciesScientificName}" /></i></td></tr>
+                <c:if test="${petDetailView.catalogActivity or not empty petDetail.profile.speciesScientificName}">
+                    <tr><th scope="row">학명</th><td>
+                        <c:choose>
+                            <c:when test="${empty petDetail.profile.speciesScientificName}">—</c:when>
+                            <c:otherwise><i><c:out value="${petDetail.profile.speciesScientificName}" /></i></c:otherwise>
+                        </c:choose>
+                    </td></tr>
                 </c:if>
                 <c:set var="petRows" value="${petDetailView.traits}" />
                 <%@ include file="IncludePetFactRows.jspf" %>
@@ -60,6 +64,14 @@
                         <li><c:out value="${fact.summaryText}" /> <%@ include file="IncludePetFactScope.jspf" %></li>
                     </c:forEach>
                 </ul>
+            </section>
+        </c:if>
+        <c:if test="${not empty petDetailView.aiPurchaseQuestions}">
+            <section class="pet-detail__cautions">
+                <h3>AI 생성 참고 정보(공식 검증되지 않음)</h3>
+                <c:forEach var="question" items="${petDetailView.aiPurchaseQuestions}">
+                    <p><c:out value="${question}" /></p>
+                </c:forEach>
             </section>
         </c:if>
     </section>
