@@ -24,13 +24,14 @@ import org.mybatis.jpetstore.domain.PetDetail;
 import org.mybatis.jpetstore.domain.PetFact;
 import org.mybatis.jpetstore.domain.SourceReference;
 
-/** Groups the verified facts used by the catalog pages and collects their citations. */
+/** Groups the catalog facts, citations, and supplemental questions. */
 public class PetDetailView {
 
   private final List<PetFact> introduction = new ArrayList<>();
   private final List<PetFact> traits = new ArrayList<>();
   private final List<PetFact> environment = new ArrayList<>();
   private final List<PetFact> cautions = new ArrayList<>();
+  private final List<String> aiPurchaseQuestions = new ArrayList<>();
   private final Map<String, SourceReference> sources = new LinkedHashMap<>();
   private boolean identityPending;
 
@@ -38,6 +39,11 @@ public class PetDetailView {
     for (PetFact fact : detail.getFacts()) {
       if ("catalog_identity".equals(fact.getFactKey()) && "UNKNOWN".equals(fact.getVerificationStatus())) {
         identityPending = true;
+      }
+      if ("ai_purchase_questions".equals(fact.getFactKey()) && "UNVERIFIED".equals(fact.getEvidenceStatus())
+          && fact.getStatusNote() != null) {
+        aiPurchaseQuestions.add(fact.getStatusNote());
+        continue;
       }
       if (!isDisplayable(fact)) {
         continue;
@@ -95,6 +101,10 @@ public class PetDetailView {
 
   public List<SourceReference> getSources() {
     return new ArrayList<>(sources.values());
+  }
+
+  public List<String> getAiPurchaseQuestions() {
+    return aiPurchaseQuestions;
   }
 
   public boolean isIdentityPending() {

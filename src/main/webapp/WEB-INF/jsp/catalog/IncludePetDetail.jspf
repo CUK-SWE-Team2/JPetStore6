@@ -62,5 +62,13 @@
                 </ul>
             </section>
         </c:if>
+        <c:if test="${not empty petDetailView.aiPurchaseQuestions}">
+            <section class="pet-detail__cautions">
+                <h3>AI 생성 참고 정보(공식 검증되지 않음)</h3>
+                <c:forEach var="question" items="${petDetailView.aiPurchaseQuestions}">
+                    <p><c:out value="${question}" /></p>
+                </c:forEach>
+            </section>
+        </c:if>
     </section>
 </c:if>

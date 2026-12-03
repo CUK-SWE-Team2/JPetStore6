@@ -91,12 +91,16 @@ public class FileDatabase extends SimpleDriverDataSource {
   }
 
   private void migratePetDetails(Connection connection) throws SQLException {
-    if (hasMigration(connection, 1)) {
-      return;
+    if (!hasMigration(connection, 1)) {
+      // HSQLDB commits DDL independently. Keep it retryable and commit the seed and version together.
+      new ResourceDatabasePopulator(new ClassPathResource("database/pet-detail-schema.sql")).populate(connection);
+      applySeed(connection, "database/pet-detail-pilot-seed.sql", 1);
     }
-    // HSQLDB commits DDL independently. Keep it retryable and commit the seed and version together.
-    new ResourceDatabasePopulator(new ClassPathResource("database/pet-detail-schema.sql")).populate(connection);
-    applySeed(connection, "database/pet-detail-pilot-seed.sql", 1);
+    if (!hasMigration(connection, 5)) {
+      new ResourceDatabasePopulator(new ClassPathResource("database/pet-detail-evidence-schema.sql"))
+          .populate(connection);
+      applySeed(connection, "database/pet-detail-catalog-seed.sql", 5);
+    }
   }
 
   private boolean hasMigration(Connection connection, int version) throws SQLException {

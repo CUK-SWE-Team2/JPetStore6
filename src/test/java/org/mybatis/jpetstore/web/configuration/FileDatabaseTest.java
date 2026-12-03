@@ -129,6 +129,11 @@ class FileDatabaseTest {
         new ClassPathResource("database/jpetstore-hsqldb-schema.sql"),
         new ClassPathResource("database/jpetstore-hsqldb-dataload.sql"));
     catalog.execute(existingDatabase);
+    ResourceDatabasePopulator pilot = new ResourceDatabasePopulator(
+        new ClassPathResource("database/pet-detail-schema.sql"),
+        new ClassPathResource("database/pet-detail-pilot-seed.sql"));
+    pilot.setSqlScriptEncoding("UTF-8");
+    pilot.execute(existingDatabase);
     JdbcTemplate existing = new JdbcTemplate(existingDatabase);
     existing.execute("CREATE TABLE JPETSTORE_BOOTSTRAP (VERSION INT NOT NULL PRIMARY KEY)");
     existing.update("UPDATE PRODUCT SET DESCN = 'Preserved description' WHERE PRODUCTID = 'K9-BD-01'");
@@ -146,9 +151,11 @@ class FileDatabaseTest {
     existing.update(
         "INSERT INTO review_evaluation (reviewid, metriccode, valuecode) VALUES (?, 'ACTIVITY_LEVEL', 'HIGH')",
         previousSampleId);
-    existing.update("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (2)");
+    existing.update("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (1), (2)");
+    existing.update("INSERT INTO pet_profile (product_id, animal_group) VALUES ('FI-SW-01', 'FISH')");
     existingDatabase.shutdown();
 
+    int factCount;
     try (FileSystemXmlApplicationContext application = openApplication()) {
       assertThat(application.getBean(CatalogService.class).getProduct("K9-BD-01").getDescription())
           .isEqualTo("Preserved description");
@@ -167,24 +174,44 @@ class FileDatabaseTest {
       assertThat(details.getPetSourcesByProductId("K9-BD-01")).hasSize(3);
       assertThat(details.getPetDetailByProductId("MISSING")).isEmpty();
       assertThat(details.getPetDetailByProductId(null)).isEmpty();
-      assertThat(details.getPetDetailByProductId("FI-SW-01")).hasValueSatisfying(detail -> {
-        assertThat(detail.getProfile()).isNull();
-        assertThat(detail.getFacts()).isEmpty();
-      });
-      assertThat(details.getPetFactsByProductId("FI-SW-01")).isEmpty();
-      assertThat(details.getPetSourcesByProductId("FI-SW-01")).isEmpty();
+      for (String productId : List.of("FI-SW-01", "FI-SW-02", "FI-FW-01", "FI-FW-02", "K9-PO-02", "K9-DL-01",
+          "K9-CW-01", "RP-SN-01", "RP-LI-02", "AV-CB-01", "AV-SB-02")) {
+        PetDetail detail = details.getPetDetailByProductId(productId).orElseThrow();
+        assertThat(detail.getProfile()).isNotNull();
+        List<PetFact> sourcedFacts = detail.getFacts().stream()
+            .filter(fact -> "VERIFIED".equals(fact.getVerificationStatus())).collect(Collectors.toList());
+        assertThat(sourcedFacts).hasSizeGreaterThanOrEqualTo(2).allSatisfy(fact -> {
+          assertThat(fact.getSummaryText()).isNotBlank();
+          assertThat(fact.getSources()).isNotEmpty()
+              .allSatisfy(source -> assertThat(source.getSourceType()).isIn("OFFICIAL", "SECONDARY"));
+        });
+        assertThat(sourcedFacts).extracting(PetFact::getFactKey).contains("catalog_characteristics");
+        assertThat(sourcedFacts)
+            .anyMatch(fact -> "PRECAUTION".equals(fact.getFactType()) || "HEALTH_CARE".equals(fact.getFactType()));
+      }
+      for (String productId : List.of("FI-SW-01", "AV-CB-01")) {
+        assertThat(details.getPetFactsByProductId(productId))
+            .filteredOn(fact -> "ai_purchase_questions".equals(fact.getFactKey())).singleElement().satisfies(fact -> {
+              assertThat(fact.getEvidenceStatus()).isEqualTo("UNVERIFIED");
+              assertThat(fact.getVerificationStatus()).isEqualTo("UNKNOWN");
+              assertThat(fact.getSummaryText()).isNull();
+              assertThat(fact.getStatusNote()).contains("판매처에");
+              assertThat(fact.getSources()).isEmpty();
+            });
+      }
 
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
-      jdbc.update("INSERT INTO pet_profile (product_id, animal_group) VALUES ('FI-SW-01', 'FISH')");
       jdbc.update("INSERT INTO pet_fact (product_id, fact_key, fact_type, scope_level, scope_subject, revision_no, "
           + "verification_status) VALUES ('K9-BD-01', 'breathing_heat', 'PRECAUTION', 'BREED', 'Bulldog', 2, 'UNKNOWN')");
+      factCount = jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class);
     }
 
     try (FileSystemXmlApplicationContext application = openApplication()) {
       PetDetailService details = application.getBean(PetDetailService.class);
       assertThat(details.getPetProfileByProductId("FI-SW-01"))
-          .hasValueSatisfying(profile -> assertThat(profile.getBreedName()).isNull());
-      assertThat(details.getPetFactsByProductId("FI-SW-01")).isEmpty();
+          .hasValueSatisfying(profile -> assertThat(profile.getSpeciesScientificName()).isNull());
+      assertThat(details.getPetFactsByProductId("FI-SW-01")).extracting(PetFact::getFactKey).containsExactlyInAnyOrder(
+          "catalog_characteristics", "catalog_aquarium_care", "catalog_identity", "ai_purchase_questions");
       assertThat(details.getPetFactsByProductId("K9-BD-01"))
           .filteredOn(fact -> "breathing_heat".equals(fact.getFactKey())).singleElement().satisfies(fact -> {
             assertThat(fact.getRevisionNo()).isEqualTo(2);
@@ -193,8 +220,9 @@ class FileDatabaseTest {
           });
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
       assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
-          .containsExactlyInAnyOrder(1, 2, 3, 4);
-      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(18);
+          .containsExactlyInAnyOrder(1, 2, 3, 4, 5);
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_profile", Integer.class)).isEqualTo(16);
+      assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(factCount);
       assertThat(jdbc.queryForList(
           "SELECT fact_key FROM pet_fact WHERE fact_key = 'care_time' " + "OR fact_type = 'CARE_DIFFICULTY'",
           String.class)).isEmpty();
