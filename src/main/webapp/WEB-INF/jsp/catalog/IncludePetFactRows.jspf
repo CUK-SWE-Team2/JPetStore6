@@ -19,7 +19,6 @@
 <c:forEach var="fact" items="${petRows}">
     <tr>
         <th scope="row"><c:choose>
-            <c:when test="${fact.factKey eq 'catalog_characteristics'}">외형과 행동</c:when>
             <c:when test="${fact.factKey eq 'indoor_climate'}">실내 환경과 온도</c:when>
             <c:when test="${fact.factKey eq 'aquarium_space'}">수조 공간</c:when>
             <c:when test="${fact.factKey eq 'environment_water'}">수질</c:when>

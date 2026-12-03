@@ -153,6 +153,12 @@ class FileDatabaseTest {
         previousSampleId);
     existing.update("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (1), (2)");
     existing.update("INSERT INTO pet_profile (product_id, animal_group) VALUES ('FI-SW-01', 'FISH')");
+    ResourceDatabasePopulator catalogDetails = new ResourceDatabasePopulator(
+        new ClassPathResource("database/pet-detail-evidence-schema.sql"),
+        new ClassPathResource("database/pet-detail-catalog-seed.sql"));
+    catalogDetails.setSqlScriptEncoding("UTF-8");
+    catalogDetails.execute(existingDatabase);
+    existing.update("INSERT INTO JPETSTORE_BOOTSTRAP (VERSION) VALUES (5)");
     existingDatabase.shutdown();
 
     int factCount;
@@ -185,7 +191,11 @@ class FileDatabaseTest {
           assertThat(fact.getSources()).isNotEmpty()
               .allSatisfy(source -> assertThat(source.getSourceType()).isIn("OFFICIAL", "SECONDARY"));
         });
-        assertThat(sourcedFacts).extracting(PetFact::getFactKey).contains("catalog_characteristics");
+        assertThat(sourcedFacts).filteredOn(fact -> "catalog_characteristics".equals(fact.getFactKey())).singleElement()
+            .satisfies(fact -> {
+              assertThat(fact.getFactType()).isEqualTo("ACTIVITY");
+              assertThat(fact.getRevisionNo()).isEqualTo(2);
+            });
         assertThat(sourcedFacts)
             .anyMatch(fact -> "PRECAUTION".equals(fact.getFactType()) || "HEALTH_CARE".equals(fact.getFactType()));
       }
@@ -220,7 +230,7 @@ class FileDatabaseTest {
           });
       JdbcTemplate jdbc = new JdbcTemplate(application.getBean(DataSource.class));
       assertThat(jdbc.queryForList("SELECT VERSION FROM JPETSTORE_BOOTSTRAP", Integer.class))
-          .containsExactlyInAnyOrder(1, 2, 3, 4, 5);
+          .containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6);
       assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_profile", Integer.class)).isEqualTo(16);
       assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM pet_fact", Integer.class)).isEqualTo(factCount);
       assertThat(jdbc.queryForList(

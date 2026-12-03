@@ -33,13 +33,10 @@ public class PetDetailView {
   private final List<PetFact> cautions = new ArrayList<>();
   private final List<String> aiPurchaseQuestions = new ArrayList<>();
   private final Map<String, SourceReference> sources = new LinkedHashMap<>();
-  private boolean identityPending;
+  private boolean catalogActivity;
 
   PetDetailView(PetDetail detail) {
     for (PetFact fact : detail.getFacts()) {
-      if ("catalog_identity".equals(fact.getFactKey()) && "UNKNOWN".equals(fact.getVerificationStatus())) {
-        identityPending = true;
-      }
       if ("ai_purchase_questions".equals(fact.getFactKey()) && "UNVERIFIED".equals(fact.getEvidenceStatus())
           && fact.getStatusNote() != null) {
         aiPurchaseQuestions.add(fact.getStatusNote());
@@ -49,6 +46,9 @@ public class PetDetailView {
         continue;
       }
       group(fact).add(fact);
+      if ("catalog_characteristics".equals(fact.getFactKey()) && "ACTIVITY".equals(fact.getFactType())) {
+        catalogActivity = true;
+      }
       for (SourceReference source : fact.getSources()) {
         sources.merge(source.getOriginalUrl(), source,
             (previous, next) -> next.getRevisionNo() > previous.getRevisionNo() ? next : previous);
@@ -107,7 +107,7 @@ public class PetDetailView {
     return aiPurchaseQuestions;
   }
 
-  public boolean isIdentityPending() {
-    return identityPending;
+  public boolean isCatalogActivity() {
+    return catalogActivity;
   }
 }

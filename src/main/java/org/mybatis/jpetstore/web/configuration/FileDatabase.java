@@ -101,6 +101,9 @@ public class FileDatabase extends SimpleDriverDataSource {
           .populate(connection);
       applySeed(connection, "database/pet-detail-catalog-seed.sql", 5);
     }
+    if (!hasMigration(connection, 6)) {
+      applySeed(connection, "database/pet-detail-catalog-activity-seed.sql", 6);
+    }
   }
 
   private boolean hasMigration(Connection connection, int version) throws SQLException {
