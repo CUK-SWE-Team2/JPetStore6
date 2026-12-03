@@ -72,6 +72,7 @@
                 <c:choose>
                     <c:when test="${sessionScope.accountBean == null || !sessionScope.accountBean.authenticated}">
                         <a href="${pageContext.request.contextPath}/account">Sign In</a>
+                        <a class="nav-signup" href="${pageContext.request.contextPath}/account/new">Sign Up</a>
                     </c:when>
 
                     <c:otherwise>

@@ -394,18 +394,14 @@
 
         <div class="review-card">
 
-            <div>
+            <div class="review-card__meta">
                 <strong>
                     <c:out value="${review.displayUsername}"/>
                 </strong>
 
-                &nbsp; | &nbsp;
-
-                <strong>
+                <strong class="review-card__rating">
                     ★ <c:out value="${review.rating}"/>/5
                 </strong>
-
-                &nbsp; | &nbsp;
 
                 <small>
                     <c:out value="${review.createdAt}"/>
@@ -416,8 +412,7 @@
 
             <c:if test="${not empty review.evaluations}">
 
-                <ul style="margin:8px 0;
-                           padding-left:20px;">
+                <ul class="review-card__evaluations">
 
                     <c:forEach var="evaluation"
                                items="${review.evaluations}">
@@ -437,10 +432,7 @@
 
             <c:if test="${not empty review.content}">
 
-                <p style="white-space:pre-wrap;
-                          padding:5px 0;">
-                    <c:out value="${review.content}"/>
-                </p>
+                <p class="review-card__content"><c:out value="${review.content}"/></p>
 
             </c:if>
 
@@ -495,8 +487,5 @@
 
 })();
 </script>
-
-<!-- 리뷰 카드 아래의 여백을 흰색 콘텐츠 영역 안에 유지하여 푸터와 연결 -->
-<div style="clear:both; height:18px; background:#fff;"></div>
 
 <%@ include file="../common/IncludeBottom.jsp"%>
