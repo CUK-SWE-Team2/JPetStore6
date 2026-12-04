@@ -16,7 +16,9 @@
 package org.mybatis.jpetstore.web.controllers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -149,9 +151,45 @@ class AccountControllerTest {
     Account account = new Account();
     account.setUsername("newuser");
 
-    String view = accountController.newAccount(account);
+    account.setPassword("pw");
+
+    String view = accountController.newAccount(account, new ExtendedModelMap());
 
     assertThat(view).isEqualTo("redirect:/catalog");
+  }
+
+  /**
+   * Duplicate username shows a message and the form again instead of failing.
+   */
+  @Test
+  void newAccountWithDuplicateUsernameShowsFormWithMessage() {
+    Account account = new Account();
+    account.setUsername("j2ee");
+    account.setPassword("pw");
+    org.mockito.Mockito.doThrow(new org.springframework.dao.DuplicateKeyException("dup")).when(accountService)
+        .insertAccount(account);
+    Model model = new ExtendedModelMap();
+
+    String view = accountController.newAccount(account, model);
+
+    assertThat(view).isEqualTo("account/NewAccountForm");
+    assertThat(model.asMap()).containsKey("message");
+  }
+
+  /**
+   * Blank username or password is rejected before touching the database.
+   */
+  @Test
+  void newAccountWithoutUsernameOrPasswordIsRejected() {
+    Account account = new Account();
+    account.setUsername("  ");
+    account.setPassword("pw");
+    Model model = new ExtendedModelMap();
+
+    String view = accountController.newAccount(account, model);
+
+    assertThat(view).isEqualTo("account/NewAccountForm");
+    verify(accountService, never()).insertAccount(any());
   }
 
   /**
@@ -167,10 +205,50 @@ class AccountControllerTest {
     account.setFavouriteCategoryId("FISH");
     when(accountService.getAccount("j2ee")).thenReturn(account);
     when(catalogService.getProductListByCategory("FISH")).thenReturn(List.of());
+    when(session.getAttribute("accountBean"))
+        .thenReturn(new AccountController.AccountSession(account, List.of(), true));
 
     String view = accountController.editAccount(account, session);
 
     assertThat(view).isEqualTo("redirect:/account/edit");
+  }
+
+  /**
+   * Edit account must not touch anything when nobody is signed in.
+   */
+  @Test
+  void editAccountWithoutSignonRedirectsToSignonAndDoesNotUpdate() {
+    HttpSession session = mock(HttpSession.class);
+    Account victim = new Account();
+    victim.setUsername("j2ee");
+    victim.setPassword("hacked");
+
+    String view = accountController.editAccount(victim, session);
+
+    assertThat(view).isEqualTo("redirect:/account");
+    verify(accountService, never()).updateAccount(any());
+  }
+
+  /**
+   * A signed-in user cannot edit another user's account by submitting a different username.
+   */
+  @Test
+  void editAccountIgnoresSubmittedUsernameAndEditsOnlyOwnAccount() {
+    HttpSession session = mock(HttpSession.class);
+    Account me = new Account();
+    me.setUsername("me");
+    me.setFavouriteCategoryId("FISH");
+    when(session.getAttribute("accountBean")).thenReturn(new AccountController.AccountSession(me, List.of(), true));
+    when(accountService.getAccount("me")).thenReturn(me);
+    when(catalogService.getProductListByCategory("FISH")).thenReturn(List.of());
+    Account forged = new Account();
+    forged.setUsername("victim");
+    forged.setPassword("hacked");
+
+    accountController.editAccount(forged, session);
+
+    assertThat(forged.getUsername()).isEqualTo("me");
+    verify(accountService).updateAccount(forged);
   }
 
   /**

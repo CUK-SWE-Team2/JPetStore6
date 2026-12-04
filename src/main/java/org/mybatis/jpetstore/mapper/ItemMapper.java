@@ -31,7 +31,7 @@ public interface ItemMapper {
    * @param param
    *          the param
    */
-  void updateInventoryQuantity(Map<String, Object> param);
+  int updateInventoryQuantity(Map<String, Object> param);
 
   /**
    * Get inventory quantity.

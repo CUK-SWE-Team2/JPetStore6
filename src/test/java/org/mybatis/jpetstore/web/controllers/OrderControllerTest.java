@@ -112,6 +112,48 @@ class OrderControllerTest {
   }
 
   @Test
+  void outOfStockShowsMessageAndKeepsDraft() {
+    MockHttpSession session = checkoutSession();
+    org.mockito.Mockito.doThrow(new OrderService.OutOfStockException("EST-1")).when(orderService)
+        .insertOrder(any(Order.class));
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    assertThat(orderController.newOrder(new Order(), false, true, true, "token", session, model))
+        .isEqualTo("common/Error");
+
+    assertThat((String) model.get("message")).contains("재고");
+    assertThat(session.getAttribute("order")).isNotNull();
+  }
+
+  @Test
+  void invalidCardDataIsRejectedAndNotStored() {
+    MockHttpSession session = checkoutSession();
+    Order sessionOrder = (Order) session.getAttribute("order");
+    sessionOrder.setCreditCard("999 9999 9999 9999");
+    Order submitted = new Order();
+    submitted.setCardType("Visa");
+    submitted.setCreditCard("abc");
+    submitted.setExpiryDate("12/03");
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    assertThat(orderController.newOrder(submitted, false, false, false, null, session, model))
+        .isEqualTo("order/NewOrderForm");
+
+    assertThat(model.asMap()).containsKey("message");
+    assertThat(sessionOrder.getCreditCard()).isEqualTo("999 9999 9999 9999");
+  }
+
+  @Test
+  void viewingAMissingOrderShowsErrorInsteadOfFailing() {
+    MockHttpSession session = checkoutSession();
+    when(orderService.getOrder(999)).thenReturn(null);
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    assertThat(orderController.viewOrder(999, session, model)).isEqualTo("common/Error");
+    assertThat(model.asMap()).containsKey("message");
+  }
+
+  @Test
   void emptyCartOrMissingDraftCannotCreateOrder() {
     MockHttpSession session = checkoutSession();
     assertThat(orderController.newOrderForm(session, new ExtendedModelMap())).isEqualTo("common/Error");

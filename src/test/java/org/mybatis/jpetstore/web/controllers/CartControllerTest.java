@@ -96,10 +96,25 @@ class CartControllerTest {
 
     String view = cartController.addItemToCart("EST-1", session, model);
 
-    assertThat(view).isEqualTo("cart/Cart");
+    assertThat(view).isEqualTo("redirect:/cart");
     assertThat(cart.containsItemId("EST-1")).isTrue();
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
-    assertThat(model.asMap().get("cart")).isSameAs(cart);
+  }
+
+  /**
+   * Add item that does not exist shows an error instead of failing.
+   */
+  @Test
+  void addItemThatDoesNotExistReturnsError() {
+    HttpSession session = mock(HttpSession.class);
+    Model model = new ExtendedModelMap();
+    when(session.getAttribute("cart")).thenReturn(new Cart());
+    when(catalogService.getItem("NOPE")).thenReturn(null);
+
+    String view = cartController.addItemToCart("NOPE", session, model);
+
+    assertThat(view).isEqualTo("common/Error");
+    assertThat(model.asMap()).containsKey("message");
   }
 
   /**
@@ -119,7 +134,7 @@ class CartControllerTest {
 
     String view = cartController.addItemToCart("EST-1", session, model);
 
-    assertThat(view).isEqualTo("cart/Cart");
+    assertThat(view).isEqualTo("redirect:/cart");
     assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(2);
     org.mockito.Mockito.verifyNoInteractions(catalogService);
   }
@@ -155,16 +170,15 @@ class CartControllerTest {
 
     String view = cartController.removeItemFromCart("EST-1", session, model);
 
-    assertThat(view).isEqualTo("cart/Cart");
+    assertThat(view).isEqualTo("redirect:/cart");
     assertThat(cart.containsItemId("EST-1")).isFalse();
-    assertThat(model.asMap().get("cart")).isSameAs(cart);
   }
 
   /**
-   * Remove item with non existent id returns error.
+   * Remove item with non existent id (e.g. refresh after removal) just shows the cart.
    */
   @Test
-  void removeItemWithNonExistentIdReturnsError() {
+  void removeItemWithNonExistentIdRedirectsToCart() {
     HttpSession session = mock(HttpSession.class);
     Model model = new ExtendedModelMap();
 
@@ -173,8 +187,7 @@ class CartControllerTest {
 
     String view = cartController.removeItemFromCart("NOT-THERE", session, model);
 
-    assertThat(view).isEqualTo("common/Error");
-    assertThat(model.asMap()).containsKey("message");
+    assertThat(view).isEqualTo("redirect:/cart");
   }
 
   /**
@@ -222,6 +235,31 @@ class CartControllerTest {
 
     assertThat(view).isEqualTo("cart/Cart");
     assertThat(cart.getCartItemList()).isEmpty();
+    assertThat(cart.containsItemId("EST-1")).isFalse();
+  }
+
+  /**
+   * An item removed by setting its quantity to zero can be added again.
+   */
+  @Test
+  void itemRemovedByZeroQuantityCanBeAddedAgain() {
+    HttpSession session = mock(HttpSession.class);
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    Cart cart = new Cart();
+    Item item = new Item();
+    item.setItemId("EST-1");
+    item.setListPrice(new java.math.BigDecimal("10.00"));
+    cart.addItem(item, true);
+    when(session.getAttribute("cart")).thenReturn(cart);
+    when(request.getParameter("EST-1")).thenReturn("0");
+    cartController.updateCartQuantities(request, session, new ExtendedModelMap());
+    when(catalogService.isItemInStock("EST-1")).thenReturn(true);
+    when(catalogService.getItem("EST-1")).thenReturn(item);
+
+    cartController.addItemToCart("EST-1", session, new ExtendedModelMap());
+
+    assertThat(cart.getCartItemList()).hasSize(1);
+    assertThat(cart.getCartItemList().get(0).getQuantity()).isEqualTo(1);
   }
 
   /**

@@ -37,6 +37,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class RecommendationChatController {
   public static final String CHAT_SESSION_ATTRIBUTE = "recommendationChat";
   private static final String LAST_START_ATTRIBUTE = "recommendationLastStart";
+  private static final String FLASH_ERROR_ATTRIBUTE = "recommendationChatError";
+  private static final String FLASH_ANSWER_ATTRIBUTE = "recommendationChatAnswer";
   private static final long START_COOLDOWN_MILLIS = 5_000;
   private static final int MAX_ANSWER_CHARS = 500;
   private static final String CHAT_VIEW = "recommendation/Chat";
@@ -60,6 +62,14 @@ public class RecommendationChatController {
     if (chat == null) {
       return "redirect:/recommendation/complete";
     }
+    // An error from the last POST is shown once here, so a browser refresh re-runs this GET, not the paid POST.
+    Object error = session.getAttribute(FLASH_ERROR_ATTRIBUTE);
+    if (error != null) {
+      model.addAttribute("error", error);
+      model.addAttribute("answer", session.getAttribute(FLASH_ANSWER_ATTRIBUTE));
+      session.removeAttribute(FLASH_ERROR_ATTRIBUTE);
+      session.removeAttribute(FLASH_ANSWER_ATTRIBUTE);
+    }
     return show(chat, model);
   }
 
@@ -73,13 +83,22 @@ public class RecommendationChatController {
     RecommendationIntake intake = RecommendationController.currentIntake(session);
     try {
       // 시작할 때마다 유료 모델 호출이 나가므로, 대기 시간 안의 반복 클릭은 거절한다
-      Long last = (Long) session.getAttribute(LAST_START_ATTRIBUTE);
-      long now = System.currentTimeMillis();
-      if (last != null && now - last < START_COOLDOWN_MILLIS) {
-        throw new ClaudeException("잠시 후 다시 시작해 주세요.");
+      // 탭 두 개가 동시에 검사를 통과하지 못하도록 확인과 기록을 한 번에 한다
+      synchronized (session) {
+        Long last = (Long) session.getAttribute(LAST_START_ATTRIBUTE);
+        long now = System.currentTimeMillis();
+        if (last != null && now - last < START_COOLDOWN_MILLIS) {
+          throw new ClaudeException("잠시 후 다시 시작해 주세요.");
+        }
+        session.setAttribute(LAST_START_ATTRIBUTE, now);
       }
-      session.setAttribute(LAST_START_ATTRIBUTE, now);
-      session.setAttribute(CHAT_SESSION_ATTRIBUTE, chatService.start(intake));
+      try {
+        session.setAttribute(CHAT_SESSION_ATTRIBUTE, chatService.start(intake));
+      } catch (ClaudeException e) {
+        // 호출이 실패했으면 대기 없이 바로 다시 시도할 수 있게 한다
+        session.removeAttribute(LAST_START_ATTRIBUTE);
+        throw e;
+      }
     } catch (ClaudeException e) {
       model.addAttribute("error", e.getMessage());
       model.addAttribute("intake", intake);
@@ -91,7 +110,7 @@ public class RecommendationChatController {
 
   @PostMapping("/answer")
   public String answer(@RequestParam(defaultValue = "") String answer,
-      @RequestParam(defaultValue = "") String csrfToken, HttpSession session, Model model) {
+      @RequestParam(defaultValue = "") String csrfToken, HttpSession session) {
     String redirect = guard(session);
     if (redirect != null) {
       return redirect;
@@ -108,18 +127,20 @@ public class RecommendationChatController {
       }
       String text = answer.strip();
       if (text.isEmpty() || text.length() > MAX_ANSWER_CHARS) {
-        model.addAttribute("error", "답변을 1자 이상 " + MAX_ANSWER_CHARS + "자 이내로 입력해 주세요.");
-        model.addAttribute("answer", answer);
-        return show(chat, model);
+        return flashError(session, "답변을 1자 이상 " + MAX_ANSWER_CHARS + "자 이내로 입력해 주세요.", answer);
       }
       try {
         chatService.answer(chat, text);
       } catch (ClaudeException e) {
-        model.addAttribute("error", e.getMessage());
-        model.addAttribute("answer", answer);
-        return show(chat, model);
+        return flashError(session, e.getMessage(), answer);
       }
     }
+    return "redirect:/recommendation/chat";
+  }
+
+  private static String flashError(HttpSession session, String message, String answer) {
+    session.setAttribute(FLASH_ERROR_ATTRIBUTE, message);
+    session.setAttribute(FLASH_ANSWER_ATTRIBUTE, answer);
     return "redirect:/recommendation/chat";
   }
 

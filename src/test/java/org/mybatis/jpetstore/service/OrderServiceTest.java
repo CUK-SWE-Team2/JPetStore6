@@ -190,6 +190,7 @@ class OrderServiceTest {
 
     // when
     when(sequenceMapper.getSequence(any())).thenReturn(orderNumSequence);
+    when(itemMapper.updateInventoryQuantity(any())).thenReturn(1);
     orderService.insertOrder(order);
 
     // then
@@ -197,6 +198,25 @@ class OrderServiceTest {
     verify(orderMapper).insertOrderStatus(order);
     verify(lineItemMapper).insertLineItem(argThat(v -> v == item && v.getOrderId() == 100));
     verify(itemMapper).updateInventoryQuantity(expectedItemParam);
+  }
+
+  /**
+   * Order is rejected before anything is saved when stock is insufficient.
+   */
+  @Test
+  void shouldRejectOrderWhenStockIsInsufficient() {
+    Order order = new Order();
+    LineItem item = new LineItem();
+    item.setItemId("I01");
+    item.setQuantity(4);
+    order.addLineItem(item);
+    when(sequenceMapper.getSequence(any())).thenReturn(new Sequence("ordernum", 100));
+    when(itemMapper.updateInventoryQuantity(any())).thenReturn(0);
+
+    Assertions.assertThrows(OrderService.OutOfStockException.class, () -> orderService.insertOrder(order));
+
+    verify(orderMapper, org.mockito.Mockito.never()).insertOrder(any());
+    verify(lineItemMapper, org.mockito.Mockito.never()).insertLineItem(any());
   }
 
 }

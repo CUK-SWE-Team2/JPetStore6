@@ -79,7 +79,10 @@ public class OrderService {
       Map<String, Object> param = new HashMap<>(2);
       param.put("itemId", itemId);
       param.put("increment", increment);
-      itemMapper.updateInventoryQuantity(param);
+      if (itemMapper.updateInventoryQuantity(param) != 1) {
+        // Rolls back the whole order; stock never goes negative.
+        throw new OutOfStockException(itemId);
+      }
     });
 
     orderMapper.insertOrder(order);
@@ -101,6 +104,9 @@ public class OrderService {
   @Transactional
   public Order getOrder(int orderId) {
     Order order = orderMapper.getOrder(orderId);
+    if (order == null) {
+      return null;
+    }
     order.setLineItems(lineItemMapper.getLineItemsByOrderId(orderId));
 
     order.getLineItems().forEach(lineItem -> {
@@ -132,6 +138,15 @@ public class OrderService {
    *
    * @return the next id
    */
+  /** Thrown when an order asks for more of an item than the inventory holds. */
+  public static class OutOfStockException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    public OutOfStockException(String itemId) {
+      super("재고가 부족한 상품이 있습니다 (" + itemId + "). 장바구니에서 수량을 줄여 다시 시도해 주세요.");
+    }
+  }
+
   public int getNextId(String name) {
     Sequence sequence = sequenceMapper.getSequence(new Sequence(name, -1));
     if (sequence == null) {

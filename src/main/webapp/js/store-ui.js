@@ -113,6 +113,22 @@
     });
   });
 
+  // Review save/delete: ignore repeated clicks while the request is in flight.
+  document.querySelectorAll('form[action$="/review/save"], form[action$="/review/delete"]').forEach(function (form) {
+    var busy = false;
+    form.addEventListener('submit', function (event) {
+      if (busy) { event.preventDefault(); return; }
+      busy = true;
+      form.setAttribute('aria-busy', 'true');
+      form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = true; });
+    });
+    window.addEventListener('pageshow', function () {
+      busy = false;
+      form.removeAttribute('aria-busy');
+      form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = false; });
+    });
+  });
+
   // Chat answer: Enter sends, Shift+Enter inserts a newline. Enter that confirms IME composition (Korean) must not send.
   var answerBox = document.querySelector('#Recommendation form[action$="/chat/answer"] textarea');
   if (answerBox) {
