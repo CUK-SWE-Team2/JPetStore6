@@ -170,7 +170,9 @@ class RecommendationChatControllerTest {
     for (String answer : new String[] { "   ", "가".repeat(501) }) {
       mvc.perform(
           post("/recommendation/chat/answer").session(session).param("csrfToken", TOKEN).param("answer", answer))
-          .andExpect(model().attributeExists("error")).andExpect(modelIs("answer", answer));
+          .andExpect(redirectedUrl("/recommendation/chat"));
+      mvc.perform(get("/recommendation/chat").session(session)).andExpect(model().attributeExists("error"))
+          .andExpect(modelIs("answer", answer));
     }
 
     verify(chatService, never()).answer(any(), anyString());
@@ -182,7 +184,23 @@ class RecommendationChatControllerTest {
     doThrow(new ClaudeException("down")).when(chatService).answer(chat, "답");
 
     mvc.perform(post("/recommendation/chat/answer").session(session).param("csrfToken", TOKEN).param("answer", "답"))
-        .andExpect(modelIs("error", "down")).andExpect(modelIs("answer", "답"))
+        .andExpect(redirectedUrl("/recommendation/chat"));
+    mvc.perform(get("/recommendation/chat").session(session)).andExpect(modelIs("error", "down"))
+        .andExpect(modelIs("answer", "답"))
         .andExpect(result -> assertThat(result.getModelAndView().getViewName()).isEqualTo("recommendation/Chat"));
+    // 오류는 한 번만 보여 주고, 새로고침하면 사라진다
+    mvc.perform(get("/recommendation/chat").session(session))
+        .andExpect(result -> assertThat(result.getModelAndView().getModel()).doesNotContainKey("error"));
+  }
+
+  @Test
+  void failedStartDoesNotBlockTheNextAttempt() throws Exception {
+    withIntake();
+    when(chatService.start(intake)).thenThrow(new ClaudeException("down")).thenReturn(chat);
+
+    mvc.perform(post("/recommendation/chat/start").session(session).param("csrfToken", TOKEN))
+        .andExpect(modelIs("error", "down"));
+    mvc.perform(post("/recommendation/chat/start").session(session).param("csrfToken", TOKEN))
+        .andExpect(redirectedUrl("/recommendation/chat"));
   }
 }

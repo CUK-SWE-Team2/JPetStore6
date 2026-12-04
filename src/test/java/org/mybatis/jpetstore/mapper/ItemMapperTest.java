@@ -151,12 +151,29 @@ class ItemMapperTest {
     params.put("increment", 10);
 
     // when
-    mapper.updateInventoryQuantity(params);
+    int updated = mapper.updateInventoryQuantity(params);
 
     // then
     Integer quantity = jdbcTemplate.queryForObject("SELECT QTY FROM inventory WHERE itemid = ?", Integer.class, itemId);
+    assertThat(updated).isEqualTo(1);
     assertThat(quantity).isEqualTo(9990);
+  }
 
+  /**
+   * Inventory never goes negative.
+   */
+  @Test
+  void updateInventoryQuantityRefusesToGoNegative() {
+    Map<String, Object> params = new HashMap<>();
+    params.put("itemId", "EST-1");
+    params.put("increment", 10_001);
+
+    int updated = mapper.updateInventoryQuantity(params);
+
+    Integer quantity = jdbcTemplate.queryForObject("SELECT QTY FROM inventory WHERE itemid = ?", Integer.class,
+        "EST-1");
+    assertThat(updated).isZero();
+    assertThat(quantity).isEqualTo(10_000);
   }
 
 }

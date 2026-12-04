@@ -96,7 +96,7 @@
   <update id="updateInventoryQuantity">
     UPDATE INVENTORY SET
       QTY = QTY - #{increment}
-    WHERE ITEMID = #{itemId}
+    WHERE ITEMID = #{itemId} AND QTY >= #{increment}
   </update>
 
 </mapper>

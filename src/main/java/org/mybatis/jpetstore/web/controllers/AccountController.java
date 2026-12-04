@@ -26,6 +26,7 @@ import org.mybatis.jpetstore.domain.Product;
 import org.mybatis.jpetstore.service.AccountService;
 import org.mybatis.jpetstore.service.CatalogService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -138,9 +139,23 @@ public class AccountController {
    * @return the string
    */
   @PostMapping("/new")
-  public String newAccount(@ModelAttribute Account account) {
-    accountService.insertAccount(account);
-    return "redirect:/catalog";
+  public String newAccount(@ModelAttribute Account account, Model model) {
+    String error = null;
+    if (account.getUsername() == null || account.getUsername().isBlank() || account.getPassword() == null
+        || account.getPassword().isEmpty()) {
+      error = "아이디와 비밀번호를 입력해 주세요.";
+    } else {
+      try {
+        accountService.insertAccount(account);
+        return "redirect:/catalog";
+      } catch (DataIntegrityViolationException e) {
+        error = "이미 사용 중인 아이디입니다.";
+      }
+    }
+    model.addAttribute("message", error);
+    model.addAttribute("languages", LANGUAGE_LIST);
+    model.addAttribute("categories", CATEGORY_LIST);
+    return NEW_ACCOUNT_VIEW;
   }
 
   /**
@@ -176,6 +191,12 @@ public class AccountController {
    */
   @PostMapping("/edit")
   public String editAccount(@ModelAttribute Account account, HttpSession session) {
+    Object current = session.getAttribute("accountBean");
+    if (!(current instanceof AccountSession) || !((AccountSession) current).isAuthenticated()) {
+      return "redirect:/account";
+    }
+    // Never trust the submitted username: only the signed-in user's own account may be edited.
+    account.setUsername(((AccountSession) current).getAccount().getUsername());
     accountService.updateAccount(account);
     Account updatedAccount = accountService.getAccount(account.getUsername());
     List<Product> myList = catalogService.getProductListByCategory(updatedAccount.getFavouriteCategoryId());

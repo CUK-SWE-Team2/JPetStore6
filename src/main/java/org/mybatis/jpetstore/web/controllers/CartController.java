@@ -15,7 +15,9 @@
  */
 package org.mybatis.jpetstore.web.controllers;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
@@ -102,12 +104,15 @@ public class CartController {
     if (cart.containsItemId(workingItemId)) {
       cart.incrementQuantityByItemId(workingItemId);
     } else {
-      boolean isInStock = catalogService.isItemInStock(workingItemId);
       Item item = catalogService.getItem(workingItemId);
-      cart.addItem(item, isInStock);
+      if (item == null) {
+        model.addAttribute("message", "존재하지 않는 상품입니다.");
+        return ERROR_VIEW;
+      }
+      cart.addItem(item, catalogService.isItemInStock(workingItemId));
     }
-    model.addAttribute("cart", cart);
-    return "cart/Cart";
+    // Redirect so a browser refresh does not add the item again.
+    return "redirect:/cart";
   }
 
   /**
@@ -130,13 +135,9 @@ public class CartController {
       return ERROR_VIEW;
     }
     Cart cart = getCart(session);
-    Item item = cart.removeItemById(workingItemId);
-    if (item == null) {
-      model.addAttribute("message", "Attempted to remove null CartItem from Cart.");
-      return ERROR_VIEW;
-    }
-    model.addAttribute("cart", cart);
-    return "cart/Cart";
+    // Already gone (e.g. refresh after removal) is fine: just show the cart.
+    cart.removeItemById(workingItemId);
+    return "redirect:/cart";
   }
 
   /**
@@ -155,19 +156,23 @@ public class CartController {
   public String updateCartQuantities(HttpServletRequest request, HttpSession session, Model model) {
     Cart cart = getCart(session);
     Iterator<CartItem> cartItems = cart.getAllCartItems();
+    List<String> removedItemIds = new ArrayList<>();
     while (cartItems.hasNext()) {
       CartItem cartItem = cartItems.next();
       String itemId = cartItem.getItem().getItemId();
       try {
         int quantity = Integer.parseInt(request.getParameter(itemId));
-        cart.setQuantityByItemId(itemId, quantity);
         if (quantity < 1) {
-          cartItems.remove();
+          removedItemIds.add(itemId);
+        } else {
+          cart.setQuantityByItemId(itemId, quantity);
         }
       } catch (NumberFormatException e) {
         // ignore invalid numeric input on purpose
       }
     }
+    // Remove through the cart so its id map and list stay in sync (iterator.remove() left a ghost entry in the map).
+    removedItemIds.forEach(cart::removeItemById);
     model.addAttribute("cart", cart);
     return "cart/Cart";
   }

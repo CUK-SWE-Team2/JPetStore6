@@ -22,6 +22,7 @@ import java.util.Map;
 import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.service.ReviewService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,7 +40,8 @@ public class ReviewController {
 
   @PostMapping("/save")
   public String save(@RequestParam("productId") String productId,
-      @RequestParam(value = "reviewId", required = false) Long reviewId, @RequestParam("rating") int rating,
+      @RequestParam(value = "reviewId", required = false) Long reviewId,
+      @RequestParam(value = "rating", required = false) Integer rating,
       @RequestParam(value = "content", required = false) String content, @RequestParam("csrfToken") String csrfToken,
       @RequestParam Map<String, String> form, HttpSession session, RedirectAttributes redirect) {
     String username = currentUsername(session);
@@ -51,11 +53,18 @@ public class ReviewController {
       redirect.addFlashAttribute("message", "잘못된 요청입니다. 페이지를 새로고침해 주세요.");
       return productRedirect(productId);
     }
+    if (rating == null) {
+      redirect.addFlashAttribute("message", "별점은 1~5점 중 선택해 주세요.");
+      return productRedirect(productId);
+    }
     try {
       reviewService.saveReview(productId, reviewId, username, rating, content, form);
       redirect.addFlashAttribute("message", "리뷰가 저장되었습니다.");
     } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
       redirect.addFlashAttribute("message", e.getMessage());
+    } catch (DataIntegrityViolationException e) {
+      // Two simultaneous submits both passed the "no review yet" check; the unique key stopped the second.
+      redirect.addFlashAttribute("message", "이미 작성한 리뷰가 있습니다. 기존 리뷰를 수정해 주세요.");
     }
     return productRedirect(productId);
   }

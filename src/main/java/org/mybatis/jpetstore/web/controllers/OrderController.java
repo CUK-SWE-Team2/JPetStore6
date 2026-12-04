@@ -182,7 +182,12 @@ public class OrderController {
       }
       // Hold the session lock through the transaction and consume only after success.
       // Concurrent clicks, refreshes and stale tabs cannot insert this draft twice.
-      orderService.insertOrder(sessionOrder);
+      try {
+        orderService.insertOrder(sessionOrder);
+      } catch (OrderService.OutOfStockException e) {
+        model.addAttribute("message", e.getMessage());
+        return ERROR_VIEW;
+      }
       session.removeAttribute("order");
       session.removeAttribute("purchaseToken");
       session.setAttribute("cart", new Cart());
@@ -190,6 +195,16 @@ public class OrderController {
     }
 
     session.removeAttribute("purchaseToken");
+    // The billing/payment form is the one that carries cardType; reject obviously invalid card data.
+    if (order.getCardType() != null) {
+      String cardError = validatePayment(order);
+      if (cardError != null) {
+        model.addAttribute("message", cardError);
+        model.addAttribute("order", sessionOrder);
+        model.addAttribute("creditCardTypes", CARD_TYPE_LIST);
+        return NEW_ORDER_VIEW;
+      }
+    }
     if (sessionOrder != null) {
       // Only overwrite fields that were actually submitted (non-null).
       // ShippingForm only posts ship fields; NewOrderForm only posts billing/payment fields.
@@ -241,6 +256,20 @@ public class OrderController {
     }
   }
 
+  private static String validatePayment(Order order) {
+    if (!CARD_TYPE_LIST.contains(order.getCardType())) {
+      return "카드 종류를 선택해 주세요.";
+    }
+    String digits = order.getCreditCard() == null ? "" : order.getCreditCard().replaceAll("[\\s-]", "");
+    if (!digits.matches("\\d{12,19}")) {
+      return "카드 번호는 12~19자리 숫자로 입력해 주세요.";
+    }
+    if (order.getExpiryDate() == null || !order.getExpiryDate().trim().matches("\\d{2}/\\d{2}(\\d{2})?")) {
+      return "만료일은 MM/YY 또는 MM/YYYY 형식으로 입력해 주세요.";
+    }
+    return null;
+  }
+
   @PostMapping("/cancel")
   public String cancelOrder(@RequestParam(value = "purchaseToken", required = false) String purchaseToken,
       HttpSession session, Model model) {
@@ -275,6 +304,10 @@ public class OrderController {
       return "redirect:/account";
     }
     Order order = orderService.getOrder(orderId);
+    if (order == null) {
+      model.addAttribute("message", "주문을 찾을 수 없습니다.");
+      return ERROR_VIEW;
+    }
     if (accountSession.getAccount().getUsername().equals(order.getUsername())) {
       model.addAttribute("order", order);
       return VIEW_ORDER_VIEW;
