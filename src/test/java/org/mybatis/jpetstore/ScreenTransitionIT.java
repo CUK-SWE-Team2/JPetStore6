@@ -72,6 +72,44 @@ class ScreenTransitionIT {
   }
 
   @Test
+  void testContextAwareCatalogImages() {
+    for (String itemId : new String[] { "EST-1", "EST-4" }) {
+      open("/catalog/viewItem?itemId=" + itemId);
+      SelenideElement image = $("#Catalog table img");
+      assertThat(image.getAttribute("src")).startsWith(baseUrl + "/images/");
+      assertThat(Integer.parseInt(image.getDomProperty("naturalWidth"))).isPositive();
+    }
+    open("/catalog/searchProducts?keyword=fish");
+    assertThat($$("#Catalog table img")).isNotEmpty();
+    for (SelenideElement image : $$("#Catalog table img")) {
+      assertThat(image.getAttribute("src")).startsWith(baseUrl + "/images/");
+      assertThat(Integer.parseInt(image.getDomProperty("naturalWidth"))).isPositive();
+    }
+  }
+
+  @Test
+  void testPlainSignupLinkStyles() {
+    open("/catalog");
+    for (int width : new int[] { 1440, 390 }) {
+      com.codeborne.selenide.WebDriverRunner.getWebDriver().manage().window()
+          .setSize(new org.openqa.selenium.Dimension(width, 900));
+      SelenideElement signup = $(By.linkText("Sign Up"));
+      SelenideElement signin = $(By.linkText("Sign In"));
+      SelenideElement cart = $("#MenuContent a[href$='/cart']");
+      for (String property : new String[] { "color", "font-size", "font-weight", "padding", "background-color",
+          "border-top-width", "border-radius" }) {
+        assertThat(signup.getCssValue(property)).isEqualTo(signin.getCssValue(property))
+            .isEqualTo(cart.getCssValue(property));
+      }
+      assertThat(org.openqa.selenium.support.Color
+          .fromString($("#Search input[type='submit']").getCssValue("background-color")).asHex()).isEqualTo("#246247");
+      com.codeborne.selenide.Selenide.screenshot("signup-links-" + width);
+    }
+    $(By.linkText("Sign Up")).click();
+    assertThat(com.codeborne.selenide.WebDriverRunner.url()).endsWith("/account/new");
+  }
+
+  @Test
   void testHeroCategoryModalNavigation() {
     String[][] categories = { { "FISH", "Fish" }, { "DOGS", "Dogs" }, { "CATS", "Cats" }, { "REPTILES", "Reptiles" },
         { "BIRDS", "Birds" } };
