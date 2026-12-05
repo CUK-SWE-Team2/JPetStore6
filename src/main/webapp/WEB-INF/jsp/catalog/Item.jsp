@@ -15,6 +15,7 @@
        limitations under the License.
 
 --%>
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/IncludeTop.jsp"%>
 
 <div id="BackLink"><a href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${product.productId}">Return to ${product.productId}</a></div>
@@ -46,6 +47,9 @@
 
         <tr>
             <td><a class="Button" href="${pageContext.request.contextPath}/cart/addItem?workingItemId=${item.itemId}">Add to Cart</a></td>
+        </tr>
+        <tr>
+            <td><a class="Button" href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${product.productId}#ReviewSection">구매자 리뷰 보기</a></td>
         </tr>
     </table>
 
