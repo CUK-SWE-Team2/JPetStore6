@@ -39,6 +39,7 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openqa.selenium.By;
@@ -56,8 +57,21 @@ class ScreenTransitionIT {
   static void setupSelenide() {
     browser = CHROME;
     headless = true;
+    com.codeborne.selenide.Configuration.browserSize = "1440x900";
     timeout = TimeUnit.SECONDS.toMillis(10);
     baseUrl = System.getProperty("jpetstore.baseUrl", "http://127.0.0.1:8080/jpetstore");
+  }
+
+  /**
+   * Some tests resize the shared browser window to check the mobile layout. Start every test from the desktop size, or
+   * a later test sees the mobile layout (for example the cart icon is hidden) depending on the test order.
+   */
+  @BeforeEach
+  void resetWindowSize() {
+    if (com.codeborne.selenide.WebDriverRunner.hasWebDriverStarted()) {
+      com.codeborne.selenide.WebDriverRunner.getWebDriver().manage().window()
+          .setSize(new org.openqa.selenium.Dimension(1440, 900));
+    }
   }
 
   /**
