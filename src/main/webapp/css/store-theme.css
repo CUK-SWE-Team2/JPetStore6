@@ -168,6 +168,7 @@ td .Button { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .loading-status:not(:empty)::before { animation: none; } }
 .pet-detail { max-width: none; margin-top: 2rem; }
 .pet-detail__table th { width: 27%; }
+.pet-detail .pet-detail__table tr:last-child td { border-bottom: 1px solid #c7dacb; }
 .pet-detail__references { border-radius: 12px; padding: 1.2rem; }
 .pet-detail__cautions { border-radius: 0 12px 12px 0; }
 #Footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem max(1.25rem, calc((100vw - 1180px) / 2)); border-top: 1px solid var(--line); background: #eef1e8; }

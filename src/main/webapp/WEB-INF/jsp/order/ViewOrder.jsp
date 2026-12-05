@@ -15,6 +15,7 @@
        limitations under the License.
 
 --%>
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/IncludeTop.jsp"%>
 
 <div id="BackLink"><a href="${pageContext.request.contextPath}/catalog">Return to Main Menu</a></div>
@@ -137,6 +138,9 @@
                                 ${lineItem.item.attribute4}
                                 ${lineItem.item.attribute5}
                                 ${lineItem.item.product.name}
+                                <div>
+                                    <a class="Button" href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${lineItem.item.product.productId}#ReviewSection">리뷰 작성하기</a>
+                                </div>
                                 </c:if>
                                 <c:if test="${lineItem.item == null}">
                                     <i>{description unavailable}</i>
