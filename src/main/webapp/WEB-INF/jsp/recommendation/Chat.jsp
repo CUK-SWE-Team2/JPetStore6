@@ -72,6 +72,7 @@
                     </ul>
                 </c:otherwise>
             </c:choose>
+            <c:if test="${fromHistory}"><a class="Button" href="${pageContext.request.contextPath}/recommendation/history">내역으로</a></c:if>
             <a class="Button" href="${pageContext.request.contextPath}/recommendation/complete">다시 상담하기</a>
             <a href="${pageContext.request.contextPath}/catalog">메인으로 돌아가기</a>
         </c:when>

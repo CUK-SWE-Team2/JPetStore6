@@ -50,6 +50,14 @@ input[type="submit"], #Catalog input[type="submit"], button, a.Button, a.Button:
 }
 input[type="submit"]:hover, #Catalog input[type="submit"]:hover, button:hover, a.Button:hover,
 #Recommendation button:hover, #RecommendationEntry a.Button:hover { background: #174c35; color: white; transform: none; box-shadow: none; }
+.account-actions { display: flex; flex-wrap: nowrap; gap: .5rem; }
+.account-actions > * { white-space: nowrap; flex: 0 1 auto; padding-left: .8rem; padding-right: .8rem; }
+#Recommendation.history { max-width: 1000px; }
+.history-table th, .history-table td { overflow-wrap: normal; word-break: keep-all; }
+.history-table th, .history-table td:nth-child(-n+3) { white-space: nowrap; }
+.history-table td:nth-child(3) { white-space: pre-line; }
+.history-table td:nth-child(4) { min-width: 18rem; }
+@media (max-width: 720px) { .history-table { display: block; overflow-x: auto; } }
 button.secondary { background: white; color: var(--green); }
 button.secondary:hover { background: var(--soft); color: var(--green); }
 button:disabled, input[type="submit"]:disabled { opacity: .6; cursor: wait; }
@@ -163,6 +171,9 @@ td .Button { white-space: nowrap; }
 .loading-status, #purchaseStatus { color: var(--green); }
 /* The empty status line JS appends to forms must not take space, or it pushes buttons out of line. */
 .loading-status:empty { display: none; }
+/* In a button row the status text sits in its own reserved line at the bottom, so showing it never moves the buttons. */
+.recommendation-actions { position: relative; padding-bottom: 3.4rem; }
+.recommendation-actions .loading-status { position: absolute; bottom: 0; left: 0; margin: 0; white-space: nowrap; }
 .loading-status:not(:empty)::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-status:not(:empty)::before { animation: none; } }
