@@ -15,6 +15,7 @@
        limitations under the License.
 
 --%>
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/IncludeTop.jsp"%>
 
 <div id="Catalog">
@@ -40,11 +41,13 @@
 
         <%@ include file="IncludeAccountFields.jsp"%>
 
-        <input type="submit" name="editAccount" value="Save Account Information" />
+        <div class="account-actions">
+            <input type="submit" name="editAccount" value="Save Account Information" />
+            <a class="Button" href="${pageContext.request.contextPath}/order/list">My Orders</a>
+            <a class="Button" href="${pageContext.request.contextPath}/recommendation/history">AI 추천 내역</a>
+        </div>
 
     </form>
-
-    <a href="${pageContext.request.contextPath}/order/list">My Orders</a>
 </div>
 
 <%@ include file="../common/IncludeBottom.jsp"%>

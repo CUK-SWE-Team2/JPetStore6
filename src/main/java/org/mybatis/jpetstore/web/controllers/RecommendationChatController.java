@@ -19,6 +19,8 @@ import javax.servlet.http.HttpSession;
 
 import org.mybatis.jpetstore.domain.RecommendationChat;
 import org.mybatis.jpetstore.domain.RecommendationIntake;
+import org.mybatis.jpetstore.domain.RecommendationSnapshot;
+import org.mybatis.jpetstore.mapper.RecommendationHistoryMapper;
 import org.mybatis.jpetstore.service.CatalogService;
 import org.mybatis.jpetstore.service.ClaudeClient.ClaudeException;
 import org.mybatis.jpetstore.service.RecommendationChatService;
@@ -46,10 +48,13 @@ public class RecommendationChatController {
 
   private final RecommendationChatService chatService;
   private final CatalogService catalogService;
+  private final RecommendationHistoryMapper historyMapper;
 
-  public RecommendationChatController(RecommendationChatService chatService, CatalogService catalogService) {
+  public RecommendationChatController(RecommendationChatService chatService, CatalogService catalogService,
+      RecommendationHistoryMapper historyMapper) {
     this.chatService = chatService;
     this.catalogService = catalogService;
+    this.historyMapper = historyMapper;
   }
 
   @GetMapping({ "", "/" })
@@ -131,6 +136,12 @@ public class RecommendationChatController {
       }
       try {
         chatService.answer(chat, text);
+        if (chat.getResult() != null) {
+          RecommendationIntake intake = chat.getIntake();
+          historyMapper.insertHistory(intake.getUsername(), intake.getCategoryId(),
+              chat.getResult().getProduct().getProductId(), String.join("\n", intake.getCurrentPets()),
+              chat.getResult().getSummary(), new RecommendationSnapshot(chat).toBytes());
+        }
       } catch (ClaudeException e) {
         return flashError(session, e.getMessage(), answer);
       }

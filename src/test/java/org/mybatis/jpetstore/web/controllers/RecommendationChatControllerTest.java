@@ -39,6 +39,7 @@ import org.mybatis.jpetstore.domain.Category;
 import org.mybatis.jpetstore.domain.RecommendationChat;
 import org.mybatis.jpetstore.domain.RecommendationContext;
 import org.mybatis.jpetstore.domain.RecommendationIntake;
+import org.mybatis.jpetstore.mapper.RecommendationHistoryMapper;
 import org.mybatis.jpetstore.service.CatalogService;
 import org.mybatis.jpetstore.service.ClaudeClient.ClaudeException;
 import org.mybatis.jpetstore.service.RecommendationChatService;
@@ -64,7 +65,8 @@ class RecommendationChatControllerTest {
     dogs.setCategoryId("DOGS");
     dogs.setName("Dogs");
     when(catalog.getCategory("DOGS")).thenReturn(dogs);
-    mvc = MockMvcBuilders.standaloneSetup(new RecommendationChatController(chatService, catalog)).build();
+    mvc = MockMvcBuilders.standaloneSetup(
+        new RecommendationChatController(chatService, catalog, mock(RecommendationHistoryMapper.class))).build();
     session = new MockHttpSession();
     Account account = new Account();
     account.setUsername("j2ee");

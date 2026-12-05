@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+
+       Copyright 2010-2026 the original author or authors.
+
+       Licensed under the Apache License, Version 2.0 (the "License");
+       you may not use this file except in compliance with the License.
+       You may obtain a copy of the License at
+
+          https://www.apache.org/licenses/LICENSE-2.0
+
+       Unless required by applicable law or agreed to in writing, software
+       distributed under the License is distributed on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+       See the License for the specific language governing permissions and
+       limitations under the License.
+
+-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.mybatis.jpetstore.mapper.RecommendationHistoryMapper">
+
+    <insert id="insertHistory">
+        INSERT INTO recommendation_history (userid, categoryid, productid, currentpets, summary, snapshot)
+        VALUES (#{username}, #{categoryId}, #{productId}, #{currentPets,jdbcType=VARCHAR}, #{summary,jdbcType=VARCHAR}, #{snapshot,jdbcType=VARBINARY})
+    </insert>
+
+    <select id="getHistory" resultType="RecommendationHistory">
+        SELECT historyid AS historyId, snapshot AS snapshot FROM recommendation_history WHERE historyid = #{historyId} AND userid = #{username}
+    </select>
+
+    <select id="getHistoryByUsername" resultType="RecommendationHistory">
+        SELECT h.historyid AS historyId, h.categoryid AS categoryId, h.productid AS productId,
+               p.name AS productName, h.currentpets AS currentPets, h.summary AS summary,
+               h.createdat AS createdAt, (h.snapshot IS NOT NULL) AS detailAvailable
+        FROM recommendation_history h JOIN product p ON p.productid = h.productid
+        WHERE h.userid = #{username}
+        ORDER BY h.createdat DESC, h.historyid DESC
+    </select>
+
+</mapper>
