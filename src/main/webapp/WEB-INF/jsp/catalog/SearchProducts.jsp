@@ -29,7 +29,7 @@
         </tr>
         <c:forEach var="product" items="${productList}">
             <tr>
-                <td><a href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${product.productId}">${product.description}</a></td>
+                <td><a href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${product.productId}">${fn:replace(product.description, '/jpetstore/images/', imageBasePath)}</a></td>
                 <td><b><a href="${pageContext.request.contextPath}/catalog/viewProduct?productId=${product.productId}"><font color="BLACK"> ${product.productId} </font></a></b></td>
                 <td>${product.name}</td>
             </tr>

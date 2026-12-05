@@ -23,7 +23,7 @@
 
     <table>
         <tr>
-            <td>${product.description}</td>
+            <td>${fn:replace(product.description, '/jpetstore/images/', imageBasePath)}</td>
         </tr>
         <tr>
             <td><b> ${item.itemId} </b></td>
